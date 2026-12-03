@@ -7,3 +7,4 @@ CLAUDE.md
 .next
 .expo
 apps/**/AGENTS.md
+apps/mobile/expo-env.d.ts

@@ -492,12 +492,18 @@ model Setting {
   updatedAt DateTime @updatedAt
 }
 
+/// In-app inbox. Broadcasts are fanned out to one row per recipient so each has its own readAt.
 model Notification {
   id        String    @id @default(cuid())
-  /// null = broadcast to everyone
   userId    String?
+  /// PAYMENT_CONFIRMED, PAYMENT_REJECTED, PLAN_EXPIRING, CUTOFF_REMINDER, BROADCAST, ORDER_CANCELLED …
+  kind      String    @default("BROADCAST")
   title     String
   body      String
+  /// Optional in-app link, e.g. { "subscriptionId": "…" }
+  data      Json?
+  /// Makes scheduled notifications idempotent (e.g. "expiring:<subId>"); unique when set
+  dedupeKey String?   @unique
   readAt    DateTime?
   createdAt DateTime  @default(now())
 

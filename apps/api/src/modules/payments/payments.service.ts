@@ -18,6 +18,7 @@ import { Clock } from '../../common/clock/clock';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DeliveryService } from '../deliveries/delivery.service';
+import { NotificationService } from '../notifications/notification.service';
 import { STORAGE_PROVIDER, StorageProvider } from '../storage/storage-provider';
 import { isOwnPaymentScreenshotKey } from '../storage/upload-keys';
 import { toPaymentView } from '../subscriptions/views';
@@ -70,6 +71,7 @@ export class PaymentsService {
     private readonly deliveries: DeliveryService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly notifications: NotificationService,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
   ) {}
@@ -221,6 +223,12 @@ export class PaymentsService {
           verifiedAt: this.clock.now(),
         },
       });
+      await this.notifications.notify(tx, after.userId, {
+        kind: 'PAYMENT_REJECTED',
+        title: 'Payment not confirmed',
+        body: `${reason}. Please check and submit the payment details again.`,
+        data: { paymentId },
+      });
       await this.audit.record(
         {
           actorId: adminId,
@@ -342,6 +350,12 @@ export class PaymentsService {
         where: { id: payment.orderId, status: OrderStatus.PENDING_PAYMENT },
         data: { status: OrderStatus.CONFIRMED },
       });
+      await this.notifications.notify(tx, payment.userId, {
+        kind: 'PAYMENT_CONFIRMED',
+        title: 'Payment confirmed',
+        body: 'Thanks! Your order is confirmed.',
+        data: { orderId: payment.orderId },
+      });
       return;
     }
     const subscriptionId = payment.subscriptionId!;
@@ -351,6 +365,12 @@ export class PaymentsService {
     });
     if (count === 0) throw new ConflictException('This plan was cancelled or is already active');
     const dates = await this.deliveries.scheduleSubscription(tx, subscriptionId);
+    await this.notifications.notify(tx, payment.userId, {
+      kind: 'PAYMENT_CONFIRMED',
+      title: 'Your plan is active',
+      body: `Payment confirmed. Your first meal is on ${dates[0]} and your plan runs until ${dates.at(-1)}.`,
+      data: { subscriptionId },
+    });
     await this.audit.record(
       {
         actorId: adminId,

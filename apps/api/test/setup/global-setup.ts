@@ -17,6 +17,8 @@ export default async function globalSetup(): Promise<void> {
     JWT_ACCESS_SECRET: 'test-access-secret-0123456789',
     OTP_HMAC_SECRET: 'test-otp-secret-0123456789',
     AUTH_IP_RATE_LIMIT_PER_MINUTE: '10000',
+    // Tests call JobsService directly with a fixed clock; no cron triggers.
+    JOBS_ENABLED: 'false',
   };
   Object.assign(process.env, env);
   delete process.env.DEV_OTP;

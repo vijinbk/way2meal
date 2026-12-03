@@ -8,8 +8,8 @@ export const API_URL = (process.env.API_URL ?? 'http://localhost:3000/v1').repla
 export const ACCESS_COOKIE = 'w2m_access';
 export const REFRESH_COOKIE = 'w2m_refresh';
 
-/** Staff roles allowed into the admin panel. M2 pages are ADMIN-only; kitchen/delivery views arrive in M5. */
-export const PANEL_ROLES = ['ADMIN'] as const;
+/** Staff roles allowed into the panel. Each sees only its pages; the API enforces access per route. */
+export const PANEL_ROLES = ['ADMIN', 'KITCHEN', 'DELIVERY'] as const;
 
 const base = {
   httpOnly: true,

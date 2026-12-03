@@ -307,6 +307,178 @@ export class DeliveryService {
     return affected.length;
   }
 
+  // ───────────────────────── Admin plan actions ─────────────────────────
+
+  /**
+   * Adds meal credits (e.g. the kitchen missed a delivery): each credit becomes
+   * a meal on the next free service day after the plan's last one. Not limited
+   * by validity — it's the kitchen's choice.
+   */
+  grantCredits(adminId: string, subscriptionId: string, credits: number, reason: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, subscriptionId);
+      const sub = await tx.subscription.findUnique({ where: { id: subscriptionId } });
+      if (!sub) throw new NotFoundException('Plan not found');
+      this.assertActive(sub);
+      const added = await this.appendMeals(tx, sub, credits);
+      await tx.subscription.update({
+        where: { id: subscriptionId },
+        data: { extraCredits: { increment: credits } },
+      });
+      await this.refreshSubscription(tx, subscriptionId);
+      await this.audit.record(
+        {
+          actorId: adminId,
+          action: 'subscription.grantCredit',
+          entity: 'Subscription',
+          entityId: subscriptionId,
+          after: { credits, reason, dates: added },
+        },
+        tx,
+      );
+      return this.summary(tx, subscriptionId);
+    });
+  }
+
+  /** Re-credits a delivery the kitchen marked MISSED (once). */
+  recreditMissed(adminId: string, deliveryId: string, reason: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const delivery = await tx.delivery.findUnique({ where: { id: deliveryId } });
+      if (!delivery) throw new NotFoundException('Meal not found');
+      if (delivery.status !== DeliveryStatus.MISSED)
+        throw new BadRequestException('Only missed meals can be re-credited');
+      if (!delivery.subscriptionId) {
+        throw new BadRequestException(
+          'Missed bookings are settled with a refund (Payments → record refund)',
+        );
+      }
+      const done = await tx.auditLog.findFirst({
+        where: { action: 'delivery.recredit', entityId: deliveryId },
+      });
+      if (done) throw new BadRequestException('This meal was already re-credited');
+      await this.lock(tx, delivery.subscriptionId);
+      const sub = await tx.subscription.findUniqueOrThrow({
+        where: { id: delivery.subscriptionId },
+      });
+      this.assertActive(sub);
+      const [date] = await this.appendMeals(tx, sub, 1);
+      await tx.subscription.update({
+        where: { id: sub.id },
+        data: { extraCredits: { increment: 1 } },
+      });
+      await this.refreshSubscription(tx, sub.id);
+      await this.audit.record(
+        {
+          actorId: adminId,
+          action: 'delivery.recredit',
+          entity: 'Delivery',
+          entityId: deliveryId,
+          after: { reason, newDate: date },
+        },
+        tx,
+      );
+      return this.summary(tx, sub.id);
+    });
+  }
+
+  /** Gives more days for carried-forward meals (validity), e.g. after an illness. */
+  extendValidity(adminId: string, subscriptionId: string, days: number, reason: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const before = await tx.subscription.findUnique({ where: { id: subscriptionId } });
+      if (!before) throw new NotFoundException('Plan not found');
+      this.assertActive(before);
+      const after = await tx.subscription.update({
+        where: { id: subscriptionId },
+        data: { validityDays: { increment: days } },
+      });
+      await this.audit.record(
+        {
+          actorId: adminId,
+          action: 'subscription.extend',
+          entity: 'Subscription',
+          entityId: subscriptionId,
+          before: { validityDays: before.validityDays },
+          after: { validityDays: after.validityDays, reason },
+        },
+        tx,
+      );
+      return this.summary(tx, subscriptionId);
+    });
+  }
+
+  /**
+   * Cancels a plan: every upcoming SCHEDULED meal is cancelled (meals already
+   * being prepared stay). Returns how many meals went unused, for a refund.
+   */
+  cancelSubscription(adminId: string, subscriptionId: string, reason: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, subscriptionId);
+      const sub = await tx.subscription.findUnique({ where: { id: subscriptionId } });
+      if (!sub) throw new NotFoundException('Plan not found');
+      if (sub.status === SubStatus.CANCELLED || sub.status === SubStatus.COMPLETED) {
+        throw domainError('PLAN_NOT_ACTIVE', 'This plan is already finished.');
+      }
+      const upcoming = await tx.delivery.findMany({
+        where: { subscriptionId, status: DeliveryStatus.SCHEDULED },
+      });
+      for (const d of upcoming) await this.cancelDelivery(tx, d.id);
+      await tx.subscription.update({
+        where: { id: subscriptionId },
+        data: { status: SubStatus.CANCELLED },
+      });
+      // A plan cancelled before payment has its open payment closed.
+      await tx.payment.updateMany({
+        where: { subscriptionId, status: { in: ['PENDING', 'REJECTED'] } },
+        data: { status: 'REJECTED', rejectionReason: `Plan cancelled: ${reason}` },
+      });
+      const perMealPaise = Math.floor(sub.pricePaise / sub.mealsTotal);
+      const result = {
+        unusedMeals: upcoming.length,
+        suggestedRefundPaise: perMealPaise * upcoming.length,
+      };
+      await this.audit.record(
+        {
+          actorId: adminId,
+          action: 'subscription.cancel',
+          entity: 'Subscription',
+          entityId: subscriptionId,
+          after: { reason, ...result },
+        },
+        tx,
+      );
+      return result;
+    });
+  }
+
+  /** Appends `count` meals on the next free service days after the plan's last meal. */
+  private async appendMeals(
+    tx: Tx,
+    sub: { id: string; userId: string; slot: Slot; addressId: string; flavourId: string | null },
+    count: number,
+  ): Promise<IsoDate[]> {
+    const added: IsoDate[] = [];
+    for (let i = 0; i < count; i++) {
+      const last = await this.lastCreditDate(tx, sub.id);
+      const calendar = await this.settings.getServiceCalendar(last, null, tx);
+      const occupied = await this.occupiedDates(tx, sub.userId, sub.slot, last, sub.id);
+      const date = nextFreeServiceDayAfter(last, sub.slot, calendar, occupied);
+      await tx.delivery.create({
+        data: {
+          userId: sub.userId,
+          slot: sub.slot,
+          date: isoDateToDbDate(date),
+          subscriptionId: sub.id,
+          addressId: sub.addressId,
+          flavourId: sub.flavourId,
+          // Not a carry-forward: unskip must never remove a meal the kitchen granted.
+          isCarryForward: false,
+        },
+      });
+      added.push(date);
+    }
+    return added;
+  }
+
   // ───────────────────────── Internals ─────────────────────────
 
   /** The skip itself, inside an open transaction with the subscription locked. */

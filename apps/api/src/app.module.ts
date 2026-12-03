@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { JwtAuthGuard } from './common/auth/jwt-auth.guard';
@@ -12,6 +13,10 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CatalogueModule } from './modules/catalogue/catalogue.module';
 import { OrdersModule } from './modules/orders/orders.module';
+import { CustomersModule } from './modules/customers/customers.module';
+import { JobsModule } from './modules/jobs/jobs.module';
+import { KitchenModule } from './modules/kitchen/kitchen.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { HolidaysModule } from './modules/holidays/holidays.module';
 import { HealthModule } from './modules/health/health.module';
 import { MenuModule } from './modules/menu/menu.module';
@@ -36,6 +41,12 @@ import { SettingsModule } from './modules/settings/settings.module';
     HolidaysModule,
     SubscriptionsModule,
     OrdersModule,
+    NotificationsModule,
+    KitchenModule,
+    CustomersModule,
+    JobsModule,
+    // Cron triggers. Off in tests (JOBS_ENABLED=false): tests call JobsService directly with a fixed clock.
+    ...(process.env.JOBS_ENABLED === 'false' ? [] : [ScheduleModule.forRoot()]),
     MeModule,
     AdminModule,
     HealthModule,

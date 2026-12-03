@@ -4,24 +4,36 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { authPost } from '@/lib/api';
+import { useMe } from '@/lib/me';
 
-const NAV = [
-  { href: '/', label: 'Overview' },
-  { href: '/payments', label: 'Payments' },
-  { href: '/menu', label: 'Weekly menu' },
-  { href: '/overrides', label: 'Date specials' },
-  { href: '/menu-items', label: 'Menu items' },
-  { href: '/plans', label: 'Plans & pricing' },
-  { href: '/addons', label: 'Add-ons' },
-  { href: '/flavours', label: 'Flavours' },
-  { href: '/holidays', label: 'Holidays' },
-  { href: '/settings', label: 'Settings' },
-  { href: '/otps', label: 'Login codes' },
+type StaffRole = 'ADMIN' | 'KITCHEN' | 'DELIVERY';
+const A: StaffRole[] = ['ADMIN'];
+const NAV: { href: string; label: string; roles: StaffRole[] }[] = [
+  { href: '/', label: 'Dashboard', roles: A },
+  { href: '/prep-sheet', label: 'Prep sheet', roles: ['ADMIN', 'KITCHEN'] },
+  { href: '/deliveries', label: 'Deliveries', roles: ['ADMIN', 'KITCHEN', 'DELIVERY'] },
+  { href: '/payments', label: 'Payments', roles: A },
+  { href: '/refunds', label: 'Refund log', roles: A },
+  { href: '/customers', label: 'Customers', roles: A },
+  { href: '/menu', label: 'Weekly menu', roles: A },
+  { href: '/overrides', label: 'Date specials', roles: A },
+  { href: '/menu-items', label: 'Menu items', roles: A },
+  { href: '/plans', label: 'Plans & pricing', roles: A },
+  { href: '/addons', label: 'Add-ons', roles: A },
+  { href: '/flavours', label: 'Flavours', roles: A },
+  { href: '/holidays', label: 'Holidays', roles: A },
+  { href: '/settings', label: 'Settings', roles: A },
+  { href: '/staff', label: 'Staff & broadcast', roles: A },
+  { href: '/import', label: 'Import customers', roles: A },
+  { href: '/otps', label: 'Login codes', roles: A },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const me = useMe();
+  const role = me.data?.role as StaffRole | undefined;
+  const nav = NAV.filter((item) => role && item.roles.includes(role));
 
   const logout = async () => {
     await authPost('/logout', {}).catch(() => undefined);
@@ -45,7 +57,7 @@ export function Sidebar() {
         </button>
       </div>
       <nav className={`${open ? 'block' : 'hidden'} px-2 pb-3 md:block`}>
-        {NAV.map((item) => {
+        {nav.map((item) => {
           const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
           return (
             <Link

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AddressView,
   DeliveryView,
+  NotificationView,
   OrderView,
   PaymentDetail,
   PlanKind,
@@ -122,6 +123,7 @@ export function useInvalidateMeals() {
       qc.invalidateQueries({ queryKey: ['deliveries'] }),
       qc.invalidateQueries({ queryKey: ['payments'] }),
       qc.invalidateQueries({ queryKey: ['orders'] }),
+      qc.invalidateQueries({ queryKey: ['notifications'] }),
     ]);
 }
 
@@ -157,3 +159,16 @@ export const usePayment = (id: string) =>
     queryKey: ['payments', id],
     queryFn: () => api<PaymentDetail>(`/payments/${id}`, { auth: true }),
   });
+
+// ───────────── M5: notifications ─────────────
+
+export const useNotifications = () => {
+  const signedIn = useAuth((s) => s.tokens !== null);
+  return useQuery({
+    queryKey: ['notifications'],
+    queryFn: () =>
+      api<{ unread: number; items: NotificationView[] }>('/notifications', { auth: true }),
+    enabled: signedIn,
+    refetchInterval: 60_000,
+  });
+};

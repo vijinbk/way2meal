@@ -50,7 +50,7 @@ infra/seaweedfs/s3.json       # local-only S3 credentials
 
 M3 modules: `deliveries` (`DeliveryService` — all skip/carry-forward rules), `subscriptions` (purchase, views, `/deliveries` routes), `payments` (`PaymentsService`: submit/approve/reject/cash), `holidays` (holiday → reschedule), `storage` (`StorageProvider`: S3 or disabled), `me/addresses`.
 M4 modules: `orders` (`OrdersService`: trial/daily bookings, `/orders`), `addons` (`AddOnService`: pricing, stock, extras on meals, order sync).
-Planned: `notifications` (M5).
+M5 modules: `kitchen` (`KitchenService`: dashboard, prep sheet, delivery list/CSV, staff status flow), `customers` (search/detail, refunds, staff, notes), `import` (CSV of WhatsApp subscribers), `notifications` (inbox, broadcast), `jobs` (`JobsService` crons).
 
 ## Commands
 
@@ -148,9 +148,23 @@ With Colima instead of Docker Desktop, Testcontainers needs:
 - Without UPI details in settings, the purchase still succeeds and the app tells the customer to pay the kitchen directly.
 
 **Delivery status flow**
-- `SCHEDULED → SKIPPED | PREPARING → OUT_FOR_DELIVERY → DELIVERED | MISSED`.
-- Slot cutoff locks deliveries to PREPARING (scheduled job).
-- The admin can re-credit a MISSED delivery.
+- `SCHEDULED → SKIPPED | PREPARING → OUT_FOR_DELIVERY → DELIVERED | MISSED`. Staff moves are limited to the `TRANSITIONS` map in `KitchenService`. OUT/DELIVERED/MISSED are only allowed for today or earlier.
+- Roles: KITCHEN sees the prep sheet and every delivery and can assign. DELIVERY sees only deliveries assigned to them and can only do OUT/DELIVERED/MISSED. ADMIN can do everything. A role change revokes that user's refresh tokens.
+- The admin can re-credit a MISSED plan meal once (`recreditMissed`, audited); it becomes an extra meal at the end of the plan. Missed bookings are settled with a refund instead.
+- Admin plan actions (`DeliveryService`): grant credits (meals appended, not marked carry-forward, ignore validity), extend validity, cancel a plan (upcoming SCHEDULED meals cancelled; returns unused meals and a suggested refund). Admin skip/unskip ignore cutoff but respect limits.
+
+**Scheduled jobs** (`JobsService`, IST, single instance; `JOBS_ENABLED=false` disables the cron triggers and tests call the methods directly)
+- Every minute, `lockAtCutoff`: once a slot's cutoff passes today, unpaid bookings without a submitted payment are cancelled (with a notification), then the remaining SCHEDULED meals become PREPARING. Idempotent.
+- 20:00, `eveningReminders`: "2 meals left" (dedupe `expiring:<subId>`, once per plan) and a next-day cutoff reminder (dedupe `cutoff:<userId>:<date>`).
+- 00:05, `completeFinished`: ACTIVE plans with no live meals become COMPLETED; CONFIRMED bookings whose meal is done and in the past become COMPLETED.
+
+**Notifications**
+- In-app inbox only (no push yet). Broadcasts fan out to one row per recipient.
+- Events: PAYMENT_CONFIRMED, PAYMENT_REJECTED, ORDER_CANCELLED, PLAN_EXPIRING, CUTOFF_REMINDER, BROADCAST. `dedupeKey` (unique) makes scheduled sends idempotent.
+
+**Refunds and import**
+- Refunds are paid outside the app and recorded with `POST /admin/refunds` (no more than paid minus already refunded). A fully refunded payment becomes REFUNDED.
+- CSV import (`name, phone, address, area, pincode, plan, meals_remaining[, start_date, landmark, flavour]`): `dryRun` reports per-row OK/ERROR/SKIPPED. Committing creates the customer, address, an ACTIVE plan for the remaining meals (₹0, already paid) and its deliveries. Customers who already have a plan in that slot are skipped.
 
 ## Status
 
@@ -158,6 +172,7 @@ With Colima instead of Docker Desktop, Testcontainers needs:
 - **M2 (menu & catalogue)**: done. Public menu/catalogue/config API, audited admin CRUD, admin panel, mobile login + onboarding + Home + Menu.
 - **M3 (subscriptions & skip)**: done. Purchase, manual payments (submit/approve/reject/cash), `DeliveryService`, holiday rescheduling, addresses, S3 uploads, admin payments queue, mobile plans → checkout → pay → My Plan calendar.
 - **M4 (bookings & add-ons)**: done. Trial/daily bookings with capacity, cutoff and trial-once; extras on bookings and plan days with stock; order payments (approve, cash, refund due); mobile booking flow, Orders tab, extras on My Plan days; pay screen keyed by payment id (`GET /payments/:id`).
-- **Next: M5**: dashboard, prep sheet, delivery list + CSV, customer admin actions (incl. refunds, admin skip after cutoff), CSV import, notifications, scheduled jobs, signed APK.
+- **M5 (kitchen ops)**: done. Dashboard, prep sheet, delivery list + CSV, staff roles in the panel, customer admin actions, refunds, CSV import, notifications, scheduled jobs. APK: `apps/mobile/eas.json` + `apps/mobile/RELEASE.md`; running EAS Build needs the owner's Expo account.
+- **Phase 2**: `RazorpayPaymentProvider`, a real `OtpProvider` (MSG91/Twilio + DLT template), Play Store, WhatsApp/push notifications.
 - Catalogue rows (plans, add-ons, flavours, menu items) are deactivated, never deleted. Plan `kind`/`slot` can't change after creation.
 - Open kitchen questions (REQUIREMENTS.md) are seeded as placeholders: add-on prices are ₹0 and inactive, DAILY plans are inactive, flavours are "Flavour 1–6", capacity is unlimited, the UPI VPA is empty (payments are refused until it is set).
