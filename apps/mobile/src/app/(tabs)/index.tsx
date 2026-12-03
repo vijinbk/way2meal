@@ -25,9 +25,14 @@ function MyMeal({ delivery }: { delivery: DeliveryView | undefined }) {
 
   if (!delivery) {
     return (
-      <Text style={styles.hint} onPress={() => router.push('/plans')}>
-        {t('home.noPlan')}
-      </Text>
+      <View style={{ gap: space.xs }}>
+        <Text style={styles.hint} onPress={() => router.push('/plans')}>
+          {t('home.noPlan')}
+        </Text>
+        <Text style={styles.hint} onPress={() => router.push('/book')}>
+          {t('book.cta')}
+        </Text>
+      </View>
     );
   }
   const canChange = delivery.editable && delivery.subscriptionId;

@@ -24,7 +24,7 @@ import {
 } from '@/components/ui';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
-import { useInvalidateMeals, useSubscription } from '@/lib/queries';
+import { useInvalidateMeals, usePayment } from '@/lib/queries';
 import { colors, space } from '@/lib/theme';
 
 type AllowedType = (typeof UPLOAD_CONTENT_TYPES)[number];
@@ -54,9 +54,10 @@ async function uploadScreenshot(asset: ImagePicker.ImagePickerAsset): Promise<st
   return ticket.key;
 }
 
+/** Pay one payment — for a plan, a booking or extras. The route param is the payment id. */
 export default function PayScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const sub = useSubscription(id);
+  const detail = usePayment(id);
   const invalidate = useInvalidateMeals();
   const [utr, setUtr] = useState('');
   const [screenshotKey, setScreenshotKey] = useState<string | null>(null);
@@ -75,8 +76,8 @@ export default function PayScreen() {
   });
 
   const submit = useMutation({
-    mutationFn: (paymentId: string) =>
-      api(`/payments/${paymentId}/submit`, {
+    mutationFn: () =>
+      api(`/payments/${id}/submit`, {
         method: 'POST',
         auth: true,
         body: { utr: utr.trim(), screenshotKey },
@@ -85,44 +86,52 @@ export default function PayScreen() {
   });
 
   const cancel = useMutation({
-    mutationFn: () => api(`/subscriptions/${id}/cancel`, { method: 'POST', auth: true }),
+    mutationFn: () => {
+      const purpose = detail.data!.purpose;
+      return purpose.type === 'SUBSCRIPTION'
+        ? api(`/subscriptions/${purpose.id}/cancel`, { method: 'POST', auth: true })
+        : api(`/orders/${purpose.id}/cancel`, { method: 'POST', auth: true });
+    },
     onSuccess: async () => {
       await invalidate();
       router.back();
     },
   });
 
-  if (sub.isPending) return <Loading />;
-  if (sub.error) {
+  if (detail.isPending) return <Loading />;
+  if (detail.error) {
     return (
       <Screen>
-        <ErrorState error={sub.error} onRetry={() => void sub.refetch()} />
+        <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
       </Screen>
     );
   }
 
-  const plan = sub.data;
-  const payment = plan.openPayment;
-  const instructions = plan.paymentInstructions;
+  const { payment, instructions, purpose } = detail.data;
+  const header = (
+    <Card>
+      <Muted>{t('pay.amount')}</Muted>
+      <Text style={{ fontSize: 28, fontWeight: '800', color: colors.brand }}>
+        {formatPaise(payment.amountPaise)}
+      </Text>
+      <Text style={{ color: colors.text }}>{purpose.title}</Text>
+    </Card>
+  );
 
-  if (plan.status !== 'PENDING_PAYMENT' || !payment) {
-    // Paid already (or cancelled): send them to the plan.
+  if (payment.status === 'PAID') {
     return (
       <Screen>
+        {header}
         <Card>
-          <Badge tone="brand">{t('myplan.active')}</Badge>
-          <Button
-            label={t('myplan.calendar')}
-            onPress={() => router.replace({ pathname: '/subscription/[id]', params: { id } })}
-          />
+          <Badge tone="brand">{t('orders.status.CONFIRMED')}</Badge>
         </Card>
       </Screen>
     );
   }
-
   if (payment.status === 'SUBMITTED') {
     return (
       <Screen>
+        {header}
         <Card>
           <Badge tone="amber">{t('myplan.checking')}</Badge>
           <Muted>{t('pay.submitted')}</Muted>
@@ -132,83 +141,86 @@ export default function PayScreen() {
     );
   }
 
+  const cancelled = purpose.status === 'CANCELLED';
   const onSubmit = () => {
     setFormError(null);
     const parsed = paymentSubmitSchema.safeParse({ utr, screenshotKey });
     if (!parsed.success) return setFormError(new Error(parsed.error.issues[0]?.message));
-    submit.mutate(payment.id);
+    submit.mutate();
   };
 
   return (
     <Screen>
-      {payment.status === 'REJECTED' && payment.rejectionReason && (
+      {payment.status === 'REJECTED' && payment.rejectionReason && !cancelled && (
         <Card>
           <Badge tone="red">{t('pay.rejected', { reason: payment.rejectionReason })}</Badge>
         </Card>
       )}
+      {header}
 
-      <Card>
-        <Muted>{t('pay.amount')}</Muted>
-        <Text style={{ fontSize: 28, fontWeight: '800', color: colors.brand }}>
-          {formatPaise(payment.amountPaise)}
-        </Text>
-        <Text style={{ color: colors.text }}>{plan.plan.name}</Text>
-      </Card>
-
-      {instructions ? (
+      {cancelled ? (
         <Card>
-          <Muted>{t('pay.upiId')}</Muted>
-          <Text selectable style={{ fontSize: 18, fontWeight: '600', color: colors.text }}>
-            {instructions.vpa}
-          </Text>
-          {instructions.qrImageUrl && (
-            <Image
-              source={instructions.qrImageUrl}
-              style={{ width: 200, height: 200, alignSelf: 'center' }}
-              contentFit="contain"
-            />
-          )}
-          <Button
-            label={t('pay.openUpi')}
-            onPress={() => void Linking.openURL(instructions.upiUri)}
-          />
+          <Badge>{t('orders.status.CANCELLED')}</Badge>
         </Card>
       ) : (
-        <Card>
-          <Muted>{t('pay.noUpi')}</Muted>
-        </Card>
-      )}
+        <>
+          {instructions ? (
+            <Card>
+              <Muted>{t('pay.upiId')}</Muted>
+              <Text selectable style={{ fontSize: 18, fontWeight: '600', color: colors.text }}>
+                {instructions.vpa}
+              </Text>
+              {instructions.qrImageUrl && (
+                <Image
+                  source={instructions.qrImageUrl}
+                  style={{ width: 200, height: 200, alignSelf: 'center' }}
+                  contentFit="contain"
+                />
+              )}
+              <Button
+                label={t('pay.openUpi')}
+                onPress={() => void Linking.openURL(instructions.upiUri)}
+              />
+            </Card>
+          ) : (
+            <Card>
+              <Muted>{t('pay.noUpi')}</Muted>
+            </Card>
+          )}
 
-      {instructions && (
-        <View style={{ gap: space.md }}>
-          <Field
-            label={t('pay.utr')}
-            placeholder="612345678901"
-            autoCapitalize="characters"
-            keyboardType="default"
-            value={utr}
-            onChangeText={setUtr}
-          />
-          <Muted>{t('pay.utrHint')}</Muted>
+          {instructions && (
+            <View style={{ gap: space.md }}>
+              <Field
+                label={t('pay.utr')}
+                placeholder="612345678901"
+                autoCapitalize="characters"
+                value={utr}
+                onChangeText={setUtr}
+              />
+              <Muted>{t('pay.utrHint')}</Muted>
+              <Button
+                label={screenshotKey ? t('pay.screenshotAttached') : t('pay.screenshot')}
+                variant="secondary"
+                loading={attach.isPending}
+                onPress={() => attach.mutate()}
+              />
+              <ErrorText error={attach.error} />
+              <ErrorText error={formError ?? submit.error} />
+              <Button label={t('pay.submit')} loading={submit.isPending} onPress={onSubmit} />
+            </View>
+          )}
+
+          <ErrorText error={cancel.error} />
           <Button
-            label={screenshotKey ? t('pay.screenshotAttached') : t('pay.screenshot')}
+            label={
+              purpose.type === 'SUBSCRIPTION' ? t('pay.cancelPlan') : t('orders.cancelBooking')
+            }
             variant="secondary"
-            loading={attach.isPending}
-            onPress={() => attach.mutate()}
+            loading={cancel.isPending}
+            onPress={() => cancel.mutate()}
           />
-          <ErrorText error={attach.error} />
-          <ErrorText error={formError ?? submit.error} />
-          <Button label={t('pay.submit')} loading={submit.isPending} onPress={onSubmit} />
-        </View>
+        </>
       )}
-
-      <ErrorText error={cancel.error} />
-      <Button
-        label={t('pay.cancelPlan')}
-        variant="secondary"
-        loading={cancel.isPending}
-        onPress={() => cancel.mutate()}
-      />
     </Screen>
   );
 }

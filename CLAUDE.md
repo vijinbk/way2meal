@@ -49,7 +49,8 @@ infra/seaweedfs/s3.json       # local-only S3 credentials
 ```
 
 M3 modules: `deliveries` (`DeliveryService` — all skip/carry-forward rules), `subscriptions` (purchase, views, `/deliveries` routes), `payments` (`PaymentsService`: submit/approve/reject/cash), `holidays` (holiday → reschedule), `storage` (`StorageProvider`: S3 or disabled), `me/addresses`.
-Planned: `orders` (M4), `notifications` (M5).
+M4 modules: `orders` (`OrdersService`: trial/daily bookings, `/orders`), `addons` (`AddOnService`: pricing, stock, extras on meals, order sync).
+Planned: `notifications` (M5).
 
 ## Commands
 
@@ -120,15 +121,20 @@ With Colima instead of Docker Desktop, Testcontainers needs:
 9. An add-on on a skipped day is cancelled, not carried forward.
 10. The DB guarantees at most one non-cancelled delivery per subscription per date (partial unique index) and one open (PENDING/SUBMITTED) payment per subscription.
 
-**Trial and daily bookings**
+**Trial and daily bookings** (`OrdersService`)
 - The customer picks a date and slot, sees that date's menu, adds extras and orders.
-- Capacity is a max number of meals per slot per day (`capacity` setting; null = unlimited). Booking closes when the slot is full or after cutoff.
-- A trial can be bought once per phone (`Plan.oncePerUser`).
-- A cancel before cutoff leads to a credit or refund recorded by the admin.
+- A booking creates the Order (`PENDING_PAYMENT`), its Delivery (`orderId`) and a Payment straight away, so the delivery holds its place in capacity. Approval or cash sets the order to `CONFIRMED`.
+- Capacity is a max number of meals per slot per day (`capacity` setting; null = unlimited). It counts every credit-consuming delivery that day and slot, subscriptions included. It's serialised with an advisory lock per date+slot. Errors: `CAPACITY_FULL`, `CUTOFF_PASSED`. Subscription scheduling and carry-forward ignore capacity, because those meals are already committed.
+- A trial can be bought once per phone (`Plan.oncePerUser`): one non-cancelled order per trial plan, else `TRIAL_USED`. Cancelling frees it.
+- A customer gets one meal per slot per day, so a booking on a plan day is refused with `DATE_TAKEN`.
+- Cancel before cutoff (`NOT_CANCELLABLE` after). Unpaid payments are closed. Money already submitted or paid stays recorded and shows as **refund due** in admin payments. Recording refunds comes in M5.
+- Unpaid bookings keep their place until cutoff. Auto-cancelling them is M5 (scheduled jobs).
 
-**Add-ons**
-- Add-ons come from an admin catalogue with a price, slots, an active flag and optional daily stock.
-- They are always paid separately, and the price is snapshotted on `DeliveryAddOn`.
+**Add-ons** (`AddOnService`)
+- Add-ons come from an admin catalogue with a price, slots, an active flag and optional daily stock. An add-on is only sellable when active and priced above ₹0 (`ADDON_UNAVAILABLE` otherwise).
+- Daily stock counts active lines across both slots for that date, under an advisory lock per add-on+date (`ADDON_SOLD_OUT`).
+- Every `DeliveryAddOn` line belongs to the order that bills it (`orderId`), and its price is snapshotted. Bookings carry their extras in the same order and payment (total = `mealPaise` + active extras). Subscribers attach extras to a scheduled day before cutoff; each attach creates an ADDON order and payment.
+- When extras are removed, or their day is skipped or cancelled, `syncOrders` recomputes totals. An empty ADDON order is cancelled, and an unpaid payment follows the new total.
 
 **Menu**
 - The menu for a date is the date+slot override if one exists, else the weekday template.
@@ -151,6 +157,7 @@ With Colima instead of Docker Desktop, Testcontainers needs:
 - **M1 (foundation)**: done. Monorepo, Postgres, schema + migrations, seed, mock-OTP auth, providers, CI.
 - **M2 (menu & catalogue)**: done. Public menu/catalogue/config API, audited admin CRUD, admin panel, mobile login + onboarding + Home + Menu.
 - **M3 (subscriptions & skip)**: done. Purchase, manual payments (submit/approve/reject/cash), `DeliveryService`, holiday rescheduling, addresses, S3 uploads, admin payments queue, mobile plans → checkout → pay → My Plan calendar.
-- **Next: M4**: trial/daily orders with capacity and cutoff, add-ons on deliveries and orders.
+- **M4 (bookings & add-ons)**: done. Trial/daily bookings with capacity, cutoff and trial-once; extras on bookings and plan days with stock; order payments (approve, cash, refund due); mobile booking flow, Orders tab, extras on My Plan days; pay screen keyed by payment id (`GET /payments/:id`).
+- **Next: M5**: dashboard, prep sheet, delivery list + CSV, customer admin actions (incl. refunds, admin skip after cutoff), CSV import, notifications, scheduled jobs, signed APK.
 - Catalogue rows (plans, add-ons, flavours, menu items) are deactivated, never deleted. Plan `kind`/`slot` can't change after creation.
 - Open kitchen questions (REQUIREMENTS.md) are seeded as placeholders: add-on prices are ₹0 and inactive, DAILY plans are inactive, flavours are "Flavour 1–6", capacity is unlimited, the UPI VPA is empty (payments are refused until it is set).

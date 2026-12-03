@@ -42,7 +42,7 @@ function PlanCard({ sub }: { sub: SubscriptionView }) {
         variant={pending && !checking ? 'primary' : 'secondary'}
         onPress={() =>
           pending
-            ? router.push({ pathname: '/pay/[id]', params: { id: sub.id } })
+            ? router.push({ pathname: '/pay/[id]', params: { id: sub.openPayment?.id ?? '' } })
             : router.push({ pathname: '/subscription/[id]', params: { id: sub.id } })
         }
       />

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import type { DeliveryView, SubscriptionDetail } from '@way2meal/shared';
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { type DeliveryView, type SubscriptionDetail, formatPaise } from '@way2meal/shared';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
@@ -20,7 +20,13 @@ import {
 import { type MessageKey, t } from '@/i18n';
 import { api } from '@/lib/api';
 import { dayLabel } from '@/lib/format';
-import { useAddresses, useFlavours, useInvalidateMeals, useSubscription } from '@/lib/queries';
+import {
+  useAddOnOptions,
+  useAddresses,
+  useFlavours,
+  useInvalidateMeals,
+  useSubscription,
+} from '@/lib/queries';
 import { colors, space } from '@/lib/theme';
 
 const STATUS_TONE: Record<DeliveryView['status'], 'brand' | 'amber' | 'red' | 'neutral'> = {
@@ -136,7 +142,80 @@ function DayActions({
           ))}
         </View>
       )}
+      {d.status === 'SCHEDULED' && <Extras d={d} onDone={onDone} />}
       <ErrorText error={skip.error ?? unskip.error ?? update.error} />
+    </View>
+  );
+}
+
+/** Extras on one scheduled day: remove existing ones, add more, then pay the kitchen. */
+function Extras({ d, onDone }: { d: DeliveryView; onDone: () => Promise<unknown> }) {
+  const options = useAddOnOptions();
+  const [paymentId, setPaymentId] = useState<string | null>(null);
+  const add = useMutation({
+    mutationFn: (addOnId: string) =>
+      api<{ paymentId: string }>(`/deliveries/${d.id}/addons`, {
+        method: 'POST',
+        auth: true,
+        body: { addOns: [{ addOnId, qty: 1 }] },
+      }),
+    onSuccess: async (res) => {
+      setPaymentId(res.paymentId);
+      await onDone();
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (lineId: string) =>
+      api(`/deliveries/${d.id}/addons/${lineId}`, { method: 'DELETE', auth: true }),
+    onSuccess: onDone,
+  });
+  const available = (options.data ?? []).filter((a) => a.slots.includes(d.slot));
+  if (available.length === 0 && d.addOns.length === 0) return null;
+
+  return (
+    <View style={{ gap: space.sm }}>
+      <SectionTitle>{t('extras.title')}</SectionTitle>
+      {d.addOns.map((line) => (
+        <View
+          key={line.id}
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: space.sm,
+          }}
+        >
+          <Text style={{ color: colors.text, flex: 1 }}>
+            {line.name} × {line.qty} · {formatPaise(line.qty * line.pricePaise)}
+          </Text>
+          <Chip
+            label={t('extras.remove')}
+            selected={false}
+            onPress={() => remove.mutate(line.id)}
+          />
+        </View>
+      ))}
+      <Row>
+        {available.map((a) => (
+          <Chip
+            key={a.id}
+            label={`+ ${a.name} · ${formatPaise(a.pricePaise)}`}
+            selected={false}
+            disabled={add.isPending}
+            onPress={() => add.mutate(a.id)}
+          />
+        ))}
+      </Row>
+      {paymentId && (
+        <>
+          <Muted>{t('extras.added')}</Muted>
+          <Button
+            label={t('extras.payNow')}
+            onPress={() => router.push({ pathname: '/pay/[id]', params: { id: paymentId } })}
+          />
+        </>
+      )}
+      <ErrorText error={add.error ?? remove.error} />
     </View>
   );
 }
@@ -211,7 +290,9 @@ export default function SubscriptionScreen() {
     );
   }
   if (sub.data.status === 'PENDING_PAYMENT') {
-    return <Redirect href={{ pathname: '/pay/[id]', params: { id } }} />;
+    return (
+      <Redirect href={{ pathname: '/pay/[id]', params: { id: sub.data.openPayment?.id ?? '' } }} />
+    );
   }
 
   return (

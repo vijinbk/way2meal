@@ -1,4 +1,5 @@
 import { HttpException } from '@nestjs/common';
+import { AddOnService } from '../src/modules/addons/addon.service';
 import { type Actor, DeliveryService } from '../src/modules/deliveries/delivery.service';
 import { HolidayService } from '../src/modules/holidays/holiday.service';
 import { PaymentsService } from '../src/modules/payments/payments.service';
@@ -353,18 +354,34 @@ describe('DeliveryService', () => {
 
     it("cancels a skipped day's add-ons instead of carrying them forward", async () => {
       const subId = await weeklyFrom16();
-      const addOn = await t.prisma.addOn.findFirstOrThrow();
-      const tuesday = await deliveryOn(t, subId, '2026-11-17');
-      const line = await t.prisma.deliveryAddOn.create({
-        data: { deliveryId: tuesday.id, addOnId: addOn.id, qty: 1, pricePaise: 3000 },
+      const addOn = await t.prisma.addOn.update({
+        where: { name: 'Extra Yogurt/Curd' },
+        data: { pricePaise: 3000, active: true },
       });
+      const tuesday = await deliveryOn(t, subId, '2026-11-17');
+      const extras = await t.app
+        .get(AddOnService)
+        .attach(k.customer.id, tuesday.id, { addOns: [{ addOnId: addOn.id, qty: 1 }] });
       t.clock.set(IST('2026-11-16T08:00:00'));
 
       await deliveries.skip(me, tuesday.id);
 
+      const line = await t.prisma.deliveryAddOn.findFirstOrThrow({
+        where: { deliveryId: tuesday.id },
+      });
+      expect(line.status).toBe('CANCELLED');
+      // The unpaid extras order is cancelled with it.
       expect(
-        (await t.prisma.deliveryAddOn.findUniqueOrThrow({ where: { id: line.id } })).status,
-      ).toBe('CANCELLED');
+        await t.prisma.order.findUniqueOrThrow({ where: { id: extras.orderId } }),
+      ).toMatchObject({
+        status: 'CANCELLED',
+      });
+      expect(
+        await t.prisma.payment.findUniqueOrThrow({ where: { id: extras.paymentId } }),
+      ).toMatchObject({
+        status: 'REJECTED',
+        rejectionReason: 'Extras cancelled',
+      });
       const carried = await deliveryOn(t, subId, '2026-11-23');
       expect(await t.prisma.deliveryAddOn.count({ where: { deliveryId: carried.id } })).toBe(0);
     });

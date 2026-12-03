@@ -87,7 +87,7 @@ export default function CheckoutScreen() {
       }),
     onSuccess: async (sub) => {
       await invalidate();
-      router.replace({ pathname: '/pay/[id]', params: { id: sub.id } });
+      router.replace({ pathname: '/pay/[id]', params: { id: sub.openPayment!.id } });
     },
   });
 

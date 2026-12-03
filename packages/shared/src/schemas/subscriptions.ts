@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { DeliveryStatus, PaymentStatus, PlanKind, Slot, SubStatus } from '../enums';
 import type { IsoDate } from '../time/ist';
 import { isoDateSchema } from './common';
+import type { AddOnLineView } from './orders';
 
 // ── Addresses ──
 const pincode = z.string().regex(/^\d{6}$/, 'Enter a 6-digit pincode');
@@ -68,10 +69,17 @@ export type PaymentSubmitInput = z.input<typeof paymentSubmitSchema>;
 export const paymentRejectSchema = z.object({
   reason: z.string().trim().min(1, 'Required').max(300),
 });
-export const cashPaymentSchema = z.object({
-  subscriptionId: z.string().min(1),
-  notes: z.string().trim().max(300).nullable().optional(),
-});
+/** Cash for a plan or a booking/extras order: exactly one of the two ids. */
+export const cashPaymentSchema = z
+  .object({
+    subscriptionId: z.string().min(1).optional(),
+    orderId: z.string().min(1).optional(),
+    notes: z.string().trim().max(300).nullable().optional(),
+  })
+  .refine(
+    (v) => Boolean(v.subscriptionId) !== Boolean(v.orderId),
+    'Give either a subscriptionId or an orderId',
+  );
 
 // ── Uploads ──
 export const UPLOAD_CONTENT_TYPES = [
@@ -106,11 +114,19 @@ export const DELIVERY_ERROR_CODES = [
   'NOT_SKIPPED',
   'DATE_TAKEN',
   'PLAN_NOT_ACTIVE',
+  // M4: bookings and extras
+  'CAPACITY_FULL',
+  'TRIAL_USED',
+  'ADDON_UNAVAILABLE',
+  'ADDON_SOLD_OUT',
+  'NOT_CANCELLABLE',
 ] as const;
 export type DeliveryErrorCode = (typeof DELIVERY_ERROR_CODES)[number];
 
 // ── Views returned by the API ──
 export interface DeliveryView {
+  /** Active extras on this meal */
+  addOns: AddOnLineView[];
   id: string;
   date: IsoDate;
   slot: Slot;

@@ -383,6 +383,8 @@ model DeliveryAddOn {
   qty        Int
   /// Unit price snapshotted at attach time
   pricePaise Int
+  /// The order that bills this line: the booking itself (trial/daily) or an ADDON order (subscribers)
+  orderId    String
   paymentId  String?
   status     AddOnLineStatus @default(ACTIVE)
   createdAt  DateTime        @default(now())
@@ -390,28 +392,35 @@ model DeliveryAddOn {
 
   delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
   addOn    AddOn    @relation(fields: [addOnId], references: [id])
+  order    Order    @relation(fields: [orderId], references: [id])
   payment  Payment? @relation(fields: [paymentId], references: [id])
 
   @@index([deliveryId])
+  @@index([orderId])
+  @@index([addOnId, status])
 }
 
 // ───────────────────────────── Orders & payments ─────────────────────────────
 
 /// One-off bookings (trial/daily) and add-on purchases.
 model Order {
-  id         String      @id @default(cuid())
-  userId     String
-  kind       OrderKind
-  planId     String?
-  totalPaise Int
-  status     OrderStatus @default(PENDING_PAYMENT)
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  id          String      @id @default(cuid())
+  userId      String
+  kind        OrderKind
+  planId      String?
+  /// Meal price at booking time (0 for ADDON orders); total = meal + active extras
+  mealPaise   Int         @default(0)
+  totalPaise  Int
+  status      OrderStatus @default(PENDING_PAYMENT)
+  cancelledAt DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
-  user       User       @relation(fields: [userId], references: [id])
-  plan       Plan?      @relation(fields: [planId], references: [id])
+  user       User            @relation(fields: [userId], references: [id])
+  plan       Plan?           @relation(fields: [planId], references: [id])
   deliveries Delivery[]
   payments   Payment[]
+  addOnLines DeliveryAddOn[]
 
   @@index([userId, createdAt])
 }
