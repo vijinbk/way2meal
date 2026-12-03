@@ -15,18 +15,17 @@ services:
       timeout: 3s
       retries: 10
 
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: way2meal
-      MINIO_ROOT_PASSWORD: way2meal-secret
+  # Local S3-compatible storage (payment screenshots). MinIO no longer publishes
+  # free images, so we use SeaweedFS. Credentials: infra/seaweedfs/s3.json (dev only).
+  s3:
+    image: chrislusf/seaweedfs:4.54
+    command: server -s3 -s3.config=/etc/seaweedfs/s3.json -dir=/data
     ports:
-      - '9000:9000'
-      - '9001:9001'
+      - '8333:8333'
     volumes:
-      - miniodata:/data
+      - ./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+      - s3data:/data
 
 volumes:
   pgdata:
-  miniodata:
+  s3data:

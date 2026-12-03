@@ -3,6 +3,11 @@ import { Card, PageHeader } from '@/components/ui';
 
 const LINKS = [
   {
+    href: '/payments',
+    title: 'Payments',
+    text: 'Approve UPI payments and record cash to activate plans.',
+  },
+  {
     href: '/menu',
     title: 'Weekly menu',
     text: 'Set what is served each weekday, and preview any week.',
@@ -17,10 +22,7 @@ const LINKS = [
 export default function OverviewPage() {
   return (
     <>
-      <PageHeader
-        title="Overview"
-        description="Today's counts, pending payments and the prep sheet arrive in M5."
-      />
+      <PageHeader title="Overview" description="Today's counts and the prep sheet arrive in M5." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {LINKS.map((l) => (
           <Link key={l.href} href={l.href}>

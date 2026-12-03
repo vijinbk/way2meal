@@ -169,3 +169,85 @@ const styles = StyleSheet.create({
   },
   error: { color: colors.red, fontSize: 14 },
 });
+
+/** Compact selectable pill (dates, flavours). */
+export function Chip({
+  label,
+  selected,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected, disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      style={[chipStyles.chip, selected && chipStyles.selected, disabled && { opacity: 0.4 }]}
+    >
+      <Text style={[chipStyles.text, selected && chipStyles.selectedText]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Full-width selectable row with an optional second line (addresses, plans). */
+export function OptionRow({
+  title,
+  subtitle,
+  selected,
+  onPress,
+}: {
+  title: string;
+  subtitle?: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[chipStyles.row, selected && chipStyles.selected]}
+    >
+      <Text style={[chipStyles.rowTitle, selected && chipStyles.selectedText]}>{title}</Text>
+      {subtitle ? <Text style={chipStyles.rowSubtitle}>{subtitle}</Text> : null}
+    </Pressable>
+  );
+}
+
+export function Row({ children }: { children: ReactNode }) {
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{children}</View>;
+}
+
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{children}</Text>;
+}
+
+const chipStyles = StyleSheet.create({
+  chip: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  selected: { borderColor: colors.brand, backgroundColor: colors.brandSoft },
+  text: { fontSize: 14, color: colors.text },
+  selectedText: { color: colors.brand, fontWeight: '700' },
+  row: {
+    padding: space.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    gap: 2,
+  },
+  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
+  rowSubtitle: { fontSize: 13, color: colors.muted },
+});

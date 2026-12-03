@@ -7,9 +7,17 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Machine-readable reason from the API, e.g. CUTOFF_PASSED or SKIP_LIMIT */
+    readonly code?: string,
   ) {
     super(message);
   }
+}
+
+function codeOf(body: unknown): string | undefined {
+  return body && typeof body === 'object' && typeof (body as { code?: unknown }).code === 'string'
+    ? (body as { code: string }).code
+    : undefined;
 }
 
 function messageOf(body: unknown, status: number): string {
@@ -96,7 +104,7 @@ export async function api<T>(
 
   const text = await res.text();
   const body: unknown = text ? JSON.parse(text) : undefined;
-  if (!res.ok) throw new ApiError(res.status, messageOf(body, res.status));
+  if (!res.ok) throw new ApiError(res.status, messageOf(body, res.status), codeOf(body));
   return body as T;
 }
 

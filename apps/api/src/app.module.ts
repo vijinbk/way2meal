@@ -11,10 +11,13 @@ import { AdminModule } from './modules/admin/admin.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CatalogueModule } from './modules/catalogue/catalogue.module';
+import { HolidaysModule } from './modules/holidays/holidays.module';
 import { HealthModule } from './modules/health/health.module';
 import { MenuModule } from './modules/menu/menu.module';
 import { MeModule } from './modules/me/me.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { StorageModule } from './modules/storage/storage.module';
+import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { SettingsModule } from './modules/settings/settings.module';
 
 @Module({
@@ -28,6 +31,9 @@ import { SettingsModule } from './modules/settings/settings.module';
     PaymentsModule,
     MenuModule,
     CatalogueModule,
+    StorageModule,
+    HolidaysModule,
+    SubscriptionsModule,
     MeModule,
     AdminModule,
     HealthModule,

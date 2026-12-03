@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ErrorState, Screen } from '@/components/ui';
+import { t } from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
 import { useProfile } from '@/lib/queries';
@@ -54,6 +55,17 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={signedIn && profileComplete}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="plans" options={{ headerShown: true, title: t('plans.title') }} />
+        <Stack.Screen name="checkout" options={{ headerShown: true, title: t('checkout.title') }} />
+        <Stack.Screen name="pay/[id]" options={{ headerShown: true, title: t('pay.title') }} />
+        <Stack.Screen
+          name="subscription/[id]"
+          options={{ headerShown: true, title: t('tabs.plan') }}
+        />
+        <Stack.Screen
+          name="addresses"
+          options={{ headerShown: true, title: t('addresses.title') }}
+        />
       </Stack.Protected>
     </Stack>
   );

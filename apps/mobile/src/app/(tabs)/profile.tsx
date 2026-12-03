@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { Text, View } from 'react-native';
 import { Button, Card, Muted, Screen, Title } from '@/components/ui';
@@ -25,6 +26,11 @@ export default function ProfileScreen() {
           <Text style={{ fontSize: 15, color: colors.muted }}>{profile.data.email}</Text>
         )}
       </Card>
+      <Button
+        label={t('profile.addresses')}
+        variant="secondary"
+        onPress={() => router.push('/addresses')}
+      />
       {whatsapp ? (
         <Button
           label={t('profile.support')}

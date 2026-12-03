@@ -75,3 +75,19 @@ describe('ADMIN_STATIC_OTP_HASH', () => {
     );
   });
 });
+
+describe('storage config', () => {
+  it('defaults to no storage and requires bucket details for s3', () => {
+    expect(parseEnv(base).STORAGE_DRIVER).toBe('none');
+    expect(() => parseEnv({ ...base, STORAGE_DRIVER: 's3' })).toThrow(/S3_BUCKET is required/);
+    const env = parseEnv({
+      ...base,
+      STORAGE_DRIVER: 's3',
+      S3_ENDPOINT: 'http://localhost:9000',
+      S3_BUCKET: 'b',
+      S3_ACCESS_KEY: 'k',
+      S3_SECRET_KEY: 's',
+    });
+    expect(env).toMatchObject({ S3_REGION: 'auto', S3_FORCE_PATH_STYLE: true });
+  });
+});

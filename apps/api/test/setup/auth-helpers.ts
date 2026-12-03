@@ -17,3 +17,10 @@ export async function userWithRole(t: TestApp, role: Role): Promise<{ id: string
   const tokens = await t.app.get(TokenService).issue(user);
   return { id: user.id, auth: `Bearer ${tokens.accessToken}` };
 }
+
+/** A fresh Authorization header at the test clock's current time (tokens expire after 15 minutes). */
+export async function bearerFor(t: TestApp, userId: string): Promise<string> {
+  const user = await t.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  const tokens = await t.app.get(TokenService).issue(user);
+  return `Bearer ${tokens.accessToken}`;
+}

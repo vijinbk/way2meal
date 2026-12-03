@@ -9,3 +9,5 @@ export * from './time/service-calendar';
 export * from './schemas/catalogue';
 export * from './schemas/menu';
 export * from './time/duration';
+export * from './schemas/subscriptions';
+export * from './time/schedule';

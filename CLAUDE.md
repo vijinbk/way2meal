@@ -44,10 +44,12 @@ apps/mobile/                  # READ apps/mobile/AGENTS.md: check Expo SDK 58 do
   src/i18n/                   # t('key') + en.ts; add ml.ts with the same keys for Malayalam
 packages/shared/src/          # enums, schemas/ (incl. admin input schemas), time/, money/
 docs/REQUIREMENTS.md
-docker-compose.yml            # postgres:16 + minio
+docker-compose.yml            # postgres:16 + SeaweedFS (S3-compatible; MinIO no longer ships free images)
+infra/seaweedfs/s3.json       # local-only S3 credentials
 ```
 
-Planned modules: `subscriptions`, `deliveries` (`DeliveryService`, M3), `orders` (M4), `notifications` (M5).
+M3 modules: `deliveries` (`DeliveryService` — all skip/carry-forward rules), `subscriptions` (purchase, views, `/deliveries` routes), `payments` (`PaymentsService`: submit/approve/reject/cash), `holidays` (holiday → reschedule), `storage` (`StorageProvider`: S3 or disabled), `me/addresses`.
+Planned: `orders` (M4), `notifications` (M5).
 
 ## Commands
 
@@ -56,7 +58,8 @@ The `packageManager` field pins pnpm 10. If pnpm isn't installed, use `npx pnpm@
 ```bash
 pnpm install
 cp .env.example apps/api/.env
-pnpm db:up                 # docker compose: postgres + minio
+pnpm db:up                 # docker compose: postgres + s3 (SeaweedFS on :8333)
+pnpm --filter @way2meal/api storage:init   # create the bucket (when STORAGE_DRIVER=s3)
 pnpm db:migrate            # prisma migrate dev
 pnpm db:seed               # idempotent; never overwrites admin edits
 pnpm dev:api               # http://localhost:3000/v1, docs at /docs
@@ -100,19 +103,22 @@ With Colima instead of Docker Desktop, Testcontainers needs:
 - Future bookings are allowed up to `bookingDaysAhead` days (default 7).
 
 **Subscription scheduling**
-1. When payment is confirmed (admin approval), create one `Delivery` per meal on the next N service days from the chosen start date.
-2. The earliest start is today if before the slot's cutoff, else tomorrow, rolled forward to a service day (`earliestStartDate`).
+1. When payment is confirmed (admin approval), create one `Delivery` per meal on the next N **free** service days from the start date. "Free" means the customer has no other meal in that slot (e.g. from an overlapping renewal); see `scheduleDates`.
+2. The earliest start is today if before the slot's cutoff, else tomorrow, rolled forward to a service day (`earliestStartDate`). If approval comes after the chosen start, scheduling starts at the earliest open date instead.
 3. `endDate` is the date of the last scheduled delivery.
 4. Invariant: the number of deliveries in SCHEDULED/PREPARING/OUT_FOR_DELIVERY/DELIVERED/MISSED equals `mealsTotal + extraCredits`.
 
 **Skip and carry forward** (skip, unskip and carry-forward always run in one DB transaction)
-1. A skip before cutoff marks the delivery `SKIPPED` and appends a `SCHEDULED` carry-forward (`isCarryForward`, `carriedFromId`) on the next service day after the current last delivery. `endDate` moves out.
-2. Unskip before cutoff restores the original delivery and removes the most recently appended carry-forward row. The meal count stays constant.
-3. A bulk skip over a date range applies rule 1 to each date. Pause skips everything from X until resumed, using the same mechanics.
-4. Limits come from the plan snapshot: `maxSkips` (seed: weekly 2, monthly 8) and `validityDays` (all meals delivered within 2× the normal length; seed: 14 / 60). When a limit is hit the API returns **409** with the limit in the message.
-5. The admin can grant extra credits (`extraCredits`), and can refund unused credits (recorded manually in Phase 1).
-6. An add-on on a skipped day is cancelled, not carried forward.
-7. The DB guarantees at most one non-cancelled delivery per subscription per date (partial unique index).
+1. A skip before cutoff marks the delivery `SKIPPED` and appends a `SCHEDULED` carry-forward (`isCarryForward`, `carriedFromId`) on the next free service day after the current last delivery. `endDate` moves out.
+2. Unskip before cutoff restores the original delivery and removes the most recently appended carry-forward row (relinking `carriedFromId`). Skipped carry days left beyond the new end are cancelled. The meal count stays constant. `skipsUsed` is always recomputed as the count of SKIPPED rows.
+3. A bulk skip over a date range (`skip-range`) applies rule 1 to each date, all or nothing. "Pause plan" (optional in the doc) is not built; bulk skip covers travel.
+4. Limits come from the plan snapshot: `maxSkips` (seed: weekly 2, monthly 8) and `validityDays` (seed: 14 / 60). Validity check: the plan's meals + skips must fit into service days on or before `startDate + validityDays − 1`. Days taken by the customer's *other* plans don't count against it. When a limit is hit the API returns **409** `{ code, message }`, with the limit in the message.
+5. Error codes (`DELIVERY_ERROR_CODES`): `CUTOFF_PASSED`, `SKIP_LIMIT`, `VALIDITY_EXCEEDED`, `CARRY_FORWARD_DISABLED`, `NOT_SKIPPABLE`, `NOT_SKIPPED`, `DATE_TAKEN`, `PLAN_NOT_ACTIVE`. If the `carryForwardEnabled` setting is off, skips are refused.
+6. Holidays: creating one moves affected SCHEDULED/PREPARING subscription meals to the end of their plans in the same transaction. This isn't counted as a skip. Deleting a holiday doesn't move meals back.
+7. Admins may act after cutoff (`Actor` kind `admin`, audited). The admin endpoints for this arrive in M5.
+8. The admin can grant extra credits (`extraCredits`), and can refund unused credits (recorded manually; M5).
+9. An add-on on a skipped day is cancelled, not carried forward.
+10. The DB guarantees at most one non-cancelled delivery per subscription per date (partial unique index) and one open (PENDING/SUBMITTED) payment per subscription.
 
 **Trial and daily bookings**
 - The customer picks a date and slot, sees that date's menu, adds extras and orders.
@@ -130,7 +136,10 @@ With Colima instead of Docker Desktop, Testcontainers needs:
 
 **Payments (manual)**
 - An order or plan starts as `PENDING_PAYMENT`. The app shows the UPI ID/QR and amount from settings.
-- The customer submits a UTR and an optional screenshot. The admin approves, which sets `PAID`, activates the plan and schedules deliveries. The admin can also record cash payments.
+- The customer submits a UTR and an optional screenshot. The screenshot goes to storage via a presigned POST (5 MB, image types; keys are namespaced `payments/<userId>/…`). A UTR can be used only once.
+- The admin approves through `PaymentProvider.verify`, which sets `PAID`, activates the plan and schedules deliveries in one transaction. Reject keeps the plan pending with a reason the customer sees, and the customer can resubmit. Admins can also record cash payments.
+- One plan awaiting payment per slot. The customer may cancel it until they've submitted a UTR.
+- Without UPI details in settings, the purchase still succeeds and the app tells the customer to pay the kitchen directly.
 
 **Delivery status flow**
 - `SCHEDULED → SKIPPED | PREPARING → OUT_FOR_DELIVERY → DELIVERED | MISSED`.
@@ -141,6 +150,7 @@ With Colima instead of Docker Desktop, Testcontainers needs:
 
 - **M1 (foundation)**: done. Monorepo, Postgres, schema + migrations, seed, mock-OTP auth, providers, CI.
 - **M2 (menu & catalogue)**: done. Public menu/catalogue/config API, audited admin CRUD, admin panel, mobile login + onboarding + Home + Menu.
-- **Next: M3**: subscriptions, manual payments, `DeliveryService` (scheduling, skip/unskip/carry-forward), My Plan, S3 uploads, holiday → reschedule hook in `HolidayService.create`.
+- **M3 (subscriptions & skip)**: done. Purchase, manual payments (submit/approve/reject/cash), `DeliveryService`, holiday rescheduling, addresses, S3 uploads, admin payments queue, mobile plans → checkout → pay → My Plan calendar.
+- **Next: M4**: trial/daily orders with capacity and cutoff, add-ons on deliveries and orders.
 - Catalogue rows (plans, add-ons, flavours, menu items) are deactivated, never deleted. Plan `kind`/`slot` can't change after creation.
 - Open kitchen questions (REQUIREMENTS.md) are seeded as placeholders: add-on prices are ₹0 and inactive, DAILY plans are inactive, flavours are "Flavour 1–6", capacity is unlimited, the UPI VPA is empty (payments are refused until it is set).

@@ -116,20 +116,22 @@ model User {
 }
 
 model Address {
-  id        String   @id @default(cuid())
-  userId    String
+  id         String    @id @default(cuid())
+  userId     String
   /// Home / Office / custom
-  label     String
-  line1     String
-  line2     String?
-  landmark  String?
-  area      String
-  pincode   String
-  lat       Float?
-  lng       Float?
-  isDefault Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  label      String
+  line1      String
+  line2      String?
+  landmark   String?
+  area       String
+  pincode    String
+  lat        Float?
+  lng        Float?
+  isDefault  Boolean   @default(false)
+  /// Hidden from the customer; kept because deliveries and plans reference it
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   subscriptions Subscription[]
@@ -359,19 +361,19 @@ model Delivery {
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
-  user         User          @relation("DeliveryCustomer", fields: [userId], references: [id])
-  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
-  order        Order?        @relation(fields: [orderId], references: [id])
-  address      Address       @relation(fields: [addressId], references: [id])
-  flavour      Flavour?      @relation(fields: [flavourId], references: [id])
-  assignedTo   User?         @relation("DeliveryAssignee", fields: [assignedToId], references: [id])
-  carriedFrom  Delivery?     @relation("CarryForward", fields: [carriedFromId], references: [id])
-  carriedTo    Delivery?     @relation("CarryForward")
+  user         User            @relation("DeliveryCustomer", fields: [userId], references: [id])
+  subscription Subscription?   @relation(fields: [subscriptionId], references: [id])
+  order        Order?          @relation(fields: [orderId], references: [id])
+  address      Address         @relation(fields: [addressId], references: [id])
+  flavour      Flavour?        @relation(fields: [flavourId], references: [id])
+  assignedTo   User?           @relation("DeliveryAssignee", fields: [assignedToId], references: [id])
+  carriedFrom  Delivery?       @relation("CarryForward", fields: [carriedFromId], references: [id])
+  carriedTo    Delivery?       @relation("CarryForward")
   addOns       DeliveryAddOn[]
 
   @@index([date, slot, status])
   @@index([subscriptionId, date])
-  @@index([userId, date])
+  @@index([userId, slot, date])
 }
 
 model DeliveryAddOn {
@@ -415,22 +417,26 @@ model Order {
 }
 
 model Payment {
-  id             String        @id @default(cuid())
-  userId         String
+  id              String        @id @default(cuid())
+  userId          String
   /// Exactly one of subscriptionId / orderId is set (CHECK constraint)
-  subscriptionId String?
-  orderId        String?
-  amountPaise    Int
-  method         PaymentMethod
-  status         PaymentStatus @default(PENDING)
-  utr            String?
-  screenshotUrl  String?
-  providerRef    String?
-  verifiedById   String?
-  verifiedAt     DateTime?
-  notes          String?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  subscriptionId  String?
+  orderId         String?
+  amountPaise     Int
+  method          PaymentMethod
+  status          PaymentStatus @default(PENDING)
+  utr             String?
+  /// Storage key of the customer's payment screenshot (read via a signed URL)
+  screenshotKey   String?
+  submittedAt     DateTime?
+  providerRef     String?
+  verifiedById    String?
+  verifiedAt      DateTime?
+  /// Shown to the customer when an admin rejects the payment
+  rejectionReason String?
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   user         User            @relation("PaymentPayer", fields: [userId], references: [id])
   subscription Subscription?   @relation(fields: [subscriptionId], references: [id])
