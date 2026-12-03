@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AddressView,
   DeliveryView,
+  OrderView,
+  PaymentDetail,
   PlanKind,
   PublicConfig,
   ResolvedMenu,
@@ -119,5 +121,39 @@ export function useInvalidateMeals() {
       qc.invalidateQueries({ queryKey: ['subscriptions'] }),
       qc.invalidateQueries({ queryKey: ['deliveries'] }),
       qc.invalidateQueries({ queryKey: ['payments'] }),
+      qc.invalidateQueries({ queryKey: ['orders'] }),
     ]);
 }
+
+// ───────────── M4: bookings, extras, payment detail ─────────────
+
+export interface AddOnOption {
+  id: string;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  pricePaise: number;
+  slots: Slot[];
+}
+
+export const useAddOnOptions = () =>
+  useQuery({
+    queryKey: ['addons'],
+    queryFn: () => api<AddOnOption[]>('/addons'),
+    staleTime: 5 * 60_000,
+  });
+
+export const useOrders = () => {
+  const signedIn = useAuth((s) => s.tokens !== null);
+  return useQuery({
+    queryKey: ['orders'],
+    queryFn: () => api<OrderView[]>('/orders', { auth: true }),
+    enabled: signedIn,
+  });
+};
+
+export const usePayment = (id: string) =>
+  useQuery({
+    queryKey: ['payments', id],
+    queryFn: () => api<PaymentDetail>(`/payments/${id}`, { auth: true }),
+  });

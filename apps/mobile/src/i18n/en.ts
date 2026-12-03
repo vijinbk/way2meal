@@ -49,7 +49,6 @@ export const en = {
   'menu.badge': '{protein} g+ protein · {kcal} kcal',
 
   'soon.plan': 'Plans, skips and your delivery calendar arrive in the next update.',
-  'soon.orders': 'Your orders and payments will appear here.',
 
   'profile.phone': 'Phone',
   'profile.support': 'Chat with us on WhatsApp',
@@ -142,6 +141,36 @@ export const en = {
   'addresses.makeDefault': 'Make default',
   'addresses.remove': 'Remove',
   'profile.addresses': 'Manage addresses',
+
+  // ── M4: bookings and extras ──
+  'book.title': 'Book a meal',
+  'book.cta': 'Book a single meal',
+  'book.slot': 'Meal',
+  'book.date': 'Date',
+  'book.option': 'Choose',
+  'book.trialNote': 'One-time trial price',
+  'book.extras': 'Add extras',
+  'book.noExtras': 'No extras available for this meal.',
+  'book.submit': 'Book and pay',
+  'book.closed': 'The kitchen is closed that day.',
+  'book.noOptions': 'Single meals are not available right now.',
+  'extras.title': 'Extras for this day',
+  'extras.add': 'Add',
+  'extras.remove': 'Remove',
+  'extras.payNow': 'Pay for extras',
+  'extras.added': 'Added. Pay the kitchen by UPI or cash.',
+  'orders.empty': 'No bookings yet.',
+  'orders.kind.TRIAL': 'Trial meal',
+  'orders.kind.DAILY': 'Meal booking',
+  'orders.kind.ADDON': 'Extras',
+  'orders.status.PENDING_PAYMENT': 'Awaiting payment',
+  'orders.status.CONFIRMED': 'Confirmed',
+  'orders.status.CANCELLED': 'Cancelled',
+  'orders.status.COMPLETED': 'Completed',
+  'orders.pay': 'Pay now',
+  'orders.cancel': 'Cancel',
+  'orders.checking': 'Payment being checked',
+  'orders.cancelBooking': 'Cancel this booking',
 } as const;
 
 export type MessageKey = keyof typeof en;

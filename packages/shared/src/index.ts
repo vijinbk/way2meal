@@ -11,3 +11,4 @@ export * from './schemas/menu';
 export * from './time/duration';
 export * from './schemas/subscriptions';
 export * from './time/schedule';
+export * from './schemas/orders';

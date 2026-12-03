@@ -25,7 +25,13 @@ import { assertRange } from '../../common/http/range';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { PAYMENT_PROVIDER, PaymentProvider } from '../payments/payment-provider';
 import { SettingsService } from '../settings/settings.service';
-import { type DeliveryCounts, openPayment, toDeliveryView, toSubscriptionView } from './views';
+import {
+  type DeliveryCounts,
+  deliveryInclude,
+  openPayment,
+  toDeliveryView,
+  toSubscriptionView,
+} from './views';
 
 const SUBSCRIPTION_KINDS: PlanKind[] = [PlanKind.WEEKLY, PlanKind.MONTHLY];
 const withPlan = {
@@ -121,6 +127,7 @@ export class SubscriptionsService {
       this.prisma.delivery.findMany({
         where: { subscriptionId: id, status: { not: DeliveryStatus.CANCELLED } },
         orderBy: { date: 'asc' },
+        include: deliveryInclude,
       }),
       this.settings.get('cutoffs'),
     ]);
@@ -177,6 +184,7 @@ export class SubscriptionsService {
           status: { not: DeliveryStatus.CANCELLED },
         },
         orderBy: [{ date: 'asc' }, { slot: 'asc' }],
+        include: deliveryInclude,
       }),
       this.settings.get('cutoffs'),
     ]);

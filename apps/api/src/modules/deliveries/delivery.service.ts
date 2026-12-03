@@ -18,6 +18,7 @@ import {
 import { Clock } from '../../common/clock/clock';
 import { domainError } from '../../common/http/domain-error';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { AddOnService } from '../addons/addon.service';
 import { AuditService } from '../audit/audit.service';
 import { SettingsService } from '../settings/settings.service';
 
@@ -50,6 +51,7 @@ export class DeliveryService {
     private readonly settings: SettingsService,
     private readonly clock: Clock,
     private readonly audit: AuditService,
+    private readonly addOns: AddOnService,
   ) {}
 
   // ───────────────────────── Scheduling ─────────────────────────
@@ -376,10 +378,7 @@ export class DeliveryService {
       data: { status: DeliveryStatus.SKIPPED },
     });
     // Extras attached to a skipped day are cancelled, not carried forward.
-    await tx.deliveryAddOn.updateMany({
-      where: { deliveryId: delivery.id, status: 'ACTIVE' },
-      data: { status: 'CANCELLED' },
-    });
+    await this.addOns.cancelLinesForDelivery(tx, delivery.id);
     await tx.delivery.create({
       data: {
         userId: delivery.userId,
@@ -412,10 +411,7 @@ export class DeliveryService {
       where: { id: deliveryId },
       data: { status: DeliveryStatus.CANCELLED, carriedFromId: null },
     });
-    await tx.deliveryAddOn.updateMany({
-      where: { deliveryId, status: 'ACTIVE' },
-      data: { status: 'CANCELLED' },
-    });
+    await this.addOns.cancelLinesForDelivery(tx, deliveryId);
   }
 
   /** Row lock: serialises every change to one subscription. */

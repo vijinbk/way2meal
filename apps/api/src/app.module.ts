@@ -11,6 +11,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CatalogueModule } from './modules/catalogue/catalogue.module';
+import { OrdersModule } from './modules/orders/orders.module';
 import { HolidaysModule } from './modules/holidays/holidays.module';
 import { HealthModule } from './modules/health/health.module';
 import { MenuModule } from './modules/menu/menu.module';
@@ -34,6 +35,7 @@ import { SettingsModule } from './modules/settings/settings.module';
     StorageModule,
     HolidaysModule,
     SubscriptionsModule,
+    OrdersModule,
     MeModule,
     AdminModule,
     HealthModule,

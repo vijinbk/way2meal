@@ -16,7 +16,7 @@ class PaymentSubmitDto extends createZodDto(paymentSubmitSchema) {}
 class PaymentRejectDto extends createZodDto(paymentRejectSchema) {}
 class CashPaymentDto extends createZodDto(cashPaymentSchema) {}
 class AdminPaymentsQueryDto extends createZodDto(
-  z.object({ status: z.enum(['OPEN', ...PAYMENT_STATUSES]).default('OPEN') }),
+  z.object({ status: z.enum(['OPEN', 'REFUND_DUE', ...PAYMENT_STATUSES]).default('OPEN') }),
 ) {}
 
 @ApiTags('payments')
@@ -28,6 +28,12 @@ export class PaymentsController {
   @Get()
   list(@CurrentUser() user: AuthUser) {
     return this.payments.listMine(user.id);
+  }
+
+  /** Amount, UPI details and what the payment is for (plan, booking or extras). */
+  @Get(':id')
+  detail(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.payments.detail(user.id, id);
   }
 
   /** Report a UPI payment: reference number plus an optional uploaded screenshot. */
@@ -53,7 +59,7 @@ export class PaymentsAdminController {
 
   @Post('cash')
   recordCash(@CurrentUser() user: AuthUser, @Body() body: CashPaymentDto) {
-    return this.payments.recordCash(user.id, body.subscriptionId, body.notes);
+    return this.payments.recordCash(user.id, body, body.notes);
   }
 
   @Post(':id/approve')

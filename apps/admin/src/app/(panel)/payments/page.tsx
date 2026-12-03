@@ -18,6 +18,7 @@ import { api } from '@/lib/api';
 interface AdminPayment {
   id: string;
   subscriptionId: string | null;
+  orderId: string | null;
   amountPaise: number;
   method: 'UPI_MANUAL' | 'CASH' | 'RAZORPAY';
   status: 'PENDING' | 'SUBMITTED' | 'PAID' | 'REJECTED' | 'REFUNDED';
@@ -27,8 +28,11 @@ interface AdminPayment {
   rejectionReason: string | null;
   createdAt: string;
   customer: { id: string; name: string | null; phone: string };
+  title: string;
   plan: { name: string; slot: string } | null;
   subscriptionStatus: string | null;
+  order: { kind: string; status: string; date: string | null; slot: string | null } | null;
+  refundDuePaise: number;
   screenshotUrl: string | null;
   notes: string | null;
 }
@@ -37,7 +41,10 @@ const FILTERS = [
   { value: 'OPEN', label: 'To review' },
   { value: 'PAID', label: 'Paid' },
   { value: 'REJECTED', label: 'Rejected' },
+  { value: 'REFUND_DUE', label: 'Refund due' },
 ] as const;
+
+const SLOT_WORD: Record<string, string> = { LUNCH: 'lunch', DINNER: 'dinner' };
 
 const time = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
@@ -77,7 +84,10 @@ function PaymentCard({ p }: { p: AdminPayment }) {
   });
   const cash = useMutation({
     mutationFn: () =>
-      api('/admin/payments/cash', { method: 'POST', body: { subscriptionId: p.subscriptionId } }),
+      api('/admin/payments/cash', {
+        method: 'POST',
+        body: p.subscriptionId ? { subscriptionId: p.subscriptionId } : { orderId: p.orderId },
+      }),
     onSuccess: done,
   });
   const busy = approve.isPending || reject.isPending || cash.isPending;
@@ -92,10 +102,21 @@ function PaymentCard({ p }: { p: AdminPayment }) {
             <span className="font-normal text-zinc-500">{p.customer.phone}</span>
           </p>
           <p className="text-sm text-zinc-700">
-            {p.plan?.name ?? 'Order'} ·{' '}
+            {p.title}
+            {p.order?.date &&
+              ` for ${SLOT_WORD[p.order.slot ?? ''] ?? ''} on ${p.order.date}`} ·{' '}
             <span className="font-medium">{formatPaise(p.amountPaise)}</span>
             {p.method === 'CASH' && ' · cash'}
           </p>
+          {p.order?.status === 'CANCELLED' && (
+            <Badge tone="red">Customer cancelled this order</Badge>
+          )}
+          {p.refundDuePaise > 0 && (
+            <p className="text-sm font-medium text-red-700">
+              Refund due: {formatPaise(p.refundDuePaise)}. Pay it back and record it (refund log
+              arrives in M5).
+            </p>
+          )}
           {p.utr && (
             <p className="text-sm">
               UTR <span className="font-mono tracking-wide">{p.utr}</span>
@@ -161,10 +182,10 @@ function PaymentCard({ p }: { p: AdminPayment }) {
             <div className="flex flex-wrap gap-2">
               {p.status === 'SUBMITTED' && (
                 <ConfirmButton disabled={busy} onConfirm={() => approve.mutate()}>
-                  Approve &amp; activate
+                  {p.subscriptionId ? 'Approve & activate plan' : 'Approve & confirm order'}
                 </ConfirmButton>
               )}
-              {p.subscriptionId && (
+              {(p.subscriptionId || p.order?.status === 'PENDING_PAYMENT') && (
                 <ConfirmButton disabled={busy} onConfirm={() => cash.mutate()}>
                   Received in cash
                 </ConfirmButton>

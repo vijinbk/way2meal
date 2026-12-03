@@ -1,5 +1,15 @@
-import type { Delivery, Payment, Plan, Slot, Subscription } from '@prisma/client';
+import type {
+  AddOn,
+  Delivery,
+  DeliveryAddOn,
+  Payment,
+  Plan,
+  Prisma,
+  Slot,
+  Subscription,
+} from '@prisma/client';
 import {
+  type AddOnLineView,
   type DeliveryView,
   type PaymentView,
   type SubscriptionView,
@@ -8,13 +18,35 @@ import {
 } from '@way2meal/shared';
 import { DeliveryService } from '../deliveries/delivery.service';
 
+/** Include this when loading deliveries for views: their active extras with names. */
+export const deliveryInclude = {
+  addOns: {
+    where: { status: 'ACTIVE' },
+    include: { addOn: { select: { name: true } } },
+    orderBy: { createdAt: 'asc' },
+  },
+} satisfies Prisma.DeliveryInclude;
+
+export function toAddOnLineView(l: DeliveryAddOn & { addOn: Pick<AddOn, 'name'> }): AddOnLineView {
+  return {
+    id: l.id,
+    addOnId: l.addOnId,
+    name: l.addOn.name,
+    qty: l.qty,
+    pricePaise: l.pricePaise,
+    status: l.status,
+    orderId: l.orderId,
+  };
+}
+
 export function toDeliveryView(
-  d: Delivery,
+  d: Delivery & { addOns: (DeliveryAddOn & { addOn: Pick<AddOn, 'name'> })[] },
   now: Date,
   cutoffs: Record<Slot, string>,
 ): DeliveryView {
   const date = dbDateToIsoDate(d.date);
   return {
+    addOns: d.addOns.map(toAddOnLineView),
     id: d.id,
     date,
     slot: d.slot,
