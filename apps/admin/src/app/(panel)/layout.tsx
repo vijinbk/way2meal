@@ -9,7 +9,10 @@ import { Sidebar } from './sidebar';
 export default function PanelLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen md:flex">
-      <Sidebar />
+      {/* The sidebar reads the URL (active link), which is request data on dynamic routes. */}
+      <Suspense fallback={<aside className="md:w-56 md:shrink-0" />}>
+        <Sidebar />
+      </Suspense>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8">
         <Suspense fallback={<Loading />}>{children}</Suspense>
       </main>

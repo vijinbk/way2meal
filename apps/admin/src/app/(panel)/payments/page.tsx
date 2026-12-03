@@ -1,7 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatPaise } from '@way2meal/shared';
+import { formatPaise, rupeesToPaise } from '@way2meal/shared';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import {
   Badge,
@@ -65,6 +66,69 @@ const STATUS_LABEL = {
   REJECTED: 'Rejected',
   REFUNDED: 'Refunded',
 };
+
+/** Records a refund paid back outside the app (Phase 1). */
+function RefundForm({ p }: { p: AdminPayment }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(p.refundDuePaise > 0);
+  const [amount, setAmount] = useState(
+    p.refundDuePaise > 0 ? (p.refundDuePaise / 100).toString() : '',
+  );
+  const [reason, setReason] = useState(p.refundDuePaise > 0 ? 'Order cancelled' : '');
+  const [formError, setFormError] = useState<unknown>(null);
+  const save = useMutation({
+    mutationFn: (amountPaise: number) =>
+      api('/admin/refunds', { method: 'POST', body: { paymentId: p.id, amountPaise, reason } }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['/admin/payments'] });
+      setOpen(false);
+    },
+  });
+  if (!open) {
+    return (
+      <div className="mt-3 border-t border-zinc-100 pt-3">
+        <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+          Record a refund…
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="mt-3 flex flex-wrap items-end gap-2 border-t border-zinc-100 pt-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setFormError(null);
+        try {
+          save.mutate(rupeesToPaise(amount));
+        } catch {
+          setFormError(new Error('Enter the amount in rupees, e.g. 189 or 41.50'));
+        }
+      }}
+    >
+      <Input
+        className="w-28"
+        inputMode="decimal"
+        placeholder="₹"
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+      />
+      <Input
+        className="max-w-xs flex-1"
+        placeholder="Reason"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
+      <Button type="submit" size="sm" disabled={!amount || !reason.trim() || save.isPending}>
+        Record refund
+      </Button>
+      <p className="w-full text-xs text-zinc-500">
+        Pay the customer back by UPI or cash first; this only records it.
+      </p>
+      <ErrorText error={formError ?? save.error} />
+    </form>
+  );
+}
 
 function PaymentCard({ p }: { p: AdminPayment }) {
   const qc = useQueryClient();
@@ -209,12 +273,16 @@ function PaymentCard({ p }: { p: AdminPayment }) {
           <ErrorText error={approve.error ?? reject.error ?? cash.error} />
         </div>
       )}
+      {p.status === 'PAID' && p.amountPaise > 0 && <RefundForm p={p} />}
     </Card>
   );
 }
 
 export default function PaymentsPage() {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]['value']>('OPEN');
+  const params = useSearchParams();
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]['value']>(
+    FILTERS.find((f) => f.value === params.get('filter'))?.value ?? 'OPEN',
+  );
   const payments = useQuery({
     queryKey: ['/admin/payments', filter],
     queryFn: () => api<AdminPayment[]>(`/admin/payments?status=${filter}`),

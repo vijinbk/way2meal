@@ -7,7 +7,14 @@ import { MealCard } from '@/components/meal-card';
 import { Badge, Button, ErrorState, ErrorText, Loading, Muted, Title } from '@/components/ui';
 import { type MessageKey, t } from '@/i18n';
 import { api } from '@/lib/api';
-import { useConfig, useInvalidateMeals, useMenu, useMyDeliveries, useProfile } from '@/lib/queries';
+import {
+  useConfig,
+  useInvalidateMeals,
+  useMenu,
+  useMyDeliveries,
+  useNotifications,
+  useProfile,
+} from '@/lib/queries';
 import { colors, space } from '@/lib/theme';
 import { useNow } from '@/lib/use-now';
 
@@ -69,6 +76,7 @@ export default function HomeScreen() {
   const config = useConfig();
   const menu = useMenu(today, today);
   const mine = useMyDeliveries(today, today);
+  const inbox = useNotifications();
 
   const refreshing = menu.isRefetching || config.isRefetching || mine.isRefetching;
   const refresh = () => {
@@ -86,6 +94,11 @@ export default function HomeScreen() {
         <View style={{ gap: space.xs }}>
           <Title>{t('home.greeting', { name: profile.data?.name ?? '' })}</Title>
           <Muted>{t('home.today')}</Muted>
+          <Text style={styles.hint} onPress={() => router.push('/notifications')}>
+            {inbox.data?.unread
+              ? t('inbox.openUnread', { count: inbox.data.unread })
+              : t('inbox.open')}
+          </Text>
         </View>
 
         {menu.isPending || config.isPending ? (

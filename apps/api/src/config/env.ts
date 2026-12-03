@@ -53,6 +53,8 @@ const envSchema = z
     PAYMENT_PROVIDER: z.enum(['manual']).default('manual'),
 
     SWAGGER_ENABLED: bool,
+    /** Scheduled jobs (cutoff lock, reminders, completion). Read at startup in AppModule. */
+    JOBS_ENABLED: bool,
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_DRIVER === 's3') {

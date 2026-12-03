@@ -67,6 +67,10 @@ function RootNavigator() {
           options={{ headerShown: true, title: t('addresses.title') }}
         />
         <Stack.Screen name="book" options={{ headerShown: true, title: t('book.title') }} />
+        <Stack.Screen
+          name="notifications"
+          options={{ headerShown: true, title: t('inbox.title') }}
+        />
       </Stack.Protected>
     </Stack>
   );

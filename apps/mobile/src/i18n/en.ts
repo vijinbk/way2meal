@@ -171,6 +171,13 @@ export const en = {
   'orders.cancel': 'Cancel',
   'orders.checking': 'Payment being checked',
   'orders.cancelBooking': 'Cancel this booking',
+
+  // ── M5: notifications ──
+  'inbox.title': 'Notifications',
+  'inbox.open': 'Notifications',
+  'inbox.openUnread': 'Notifications ({count} new)',
+  'inbox.empty': 'Nothing here yet.',
+  'inbox.markAll': 'Mark all as read',
 } as const;
 
 export type MessageKey = keyof typeof en;
