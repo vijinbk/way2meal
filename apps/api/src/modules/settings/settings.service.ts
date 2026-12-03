@@ -86,16 +86,22 @@ export class SettingsService {
     });
   }
 
-  /** Service weekdays + holidays overlapping [from, to] — everything isServiceDay() needs. */
+  /**
+   * Service weekdays + holidays from `from` (to `to`, or open-ended) —
+   * everything isServiceDay() needs. Open-ended suits scheduling, which can
+   * run past any fixed horizon; the holiday table stays small.
+   */
   async getServiceCalendar(
     from: IsoDate,
-    to: IsoDate,
+    to: IsoDate | null,
     db: Db = this.prisma,
   ): Promise<ServiceCalendar> {
     const [serviceWeekdays, holidays] = await Promise.all([
       this.get('serviceWeekdays', db),
       db.holiday.findMany({
-        where: { date: { gte: isoDateToDbDate(from), lte: isoDateToDbDate(to) } },
+        where: {
+          date: { gte: isoDateToDbDate(from), ...(to ? { lte: isoDateToDbDate(to) } : {}) },
+        },
       }),
     ]);
     return {

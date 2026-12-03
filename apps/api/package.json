@@ -16,12 +16,16 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "prisma db seed",
     "postinstall": "prisma generate",
-    "admin:login-code": "ts-node --transpile-only scripts/admin-login-code.ts"
+    "admin:login-code": "ts-node --transpile-only scripts/admin-login-code.ts",
+    "storage:init": "node --env-file-if-exists=.env -r ts-node/register/transpile-only scripts/storage-init.ts"
   },
   "prisma": {
     "seed": "ts-node --transpile-only prisma/seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1172.0",
+    "@aws-sdk/s3-presigned-post": "3.1172.0",
+    "@aws-sdk/s3-request-presigner": "3.1172.0",
     "@nestjs/common": "^11.1.0",
     "@nestjs/core": "^11.1.0",
     "@nestjs/jwt": "^11.0.0",

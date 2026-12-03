@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "way2meal-dev",
+      "credentials": [{ "accessKey": "way2meal-dev", "secretKey": "way2meal-dev-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

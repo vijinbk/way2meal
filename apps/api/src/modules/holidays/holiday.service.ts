@@ -4,18 +4,21 @@ import { assertRange } from '../../common/http/range';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { audited } from '../audit/audited';
+import { DeliveryService } from '../deliveries/delivery.service';
 
 const toDto = <T extends { date: Date }>(h: T) => ({ ...h, date: dbDateToIsoDate(h.date) });
 
 /**
- * Admin-declared closures. M3 hooks rescheduling in here: adding a holiday
- * moves affected subscription deliveries to the end of their plans.
+ * Admin-declared closures. Adding a holiday moves affected subscription meals
+ * to the end of their plans, in the same transaction. Removing a holiday does
+ * not move meals back (customers may already have planned around it).
  */
 @Injectable()
 export class HolidayService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly deliveries: DeliveryService,
   ) {}
 
   async list(from: IsoDate, to: IsoDate) {
@@ -43,10 +46,11 @@ export class HolidayService {
             `${input.date} is already a holiday${clash.slot ? ` for ${clash.slot.toLowerCase()}` : ''}: ${clash.reason}`,
           );
         }
-        const after = await tx.holiday.create({
+        const holiday = await tx.holiday.create({
           data: { date, slot: input.slot, reason: input.reason },
         });
-        return { entityId: after.id, after };
+        const mealsMoved = await this.deliveries.rescheduleForHoliday(tx, input.date, input.slot);
+        return { entityId: holiday.id, after: { ...holiday, mealsMoved } };
       },
     );
     return toDto(row);

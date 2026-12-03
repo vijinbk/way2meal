@@ -37,12 +37,35 @@ const envSchema = z
       .regex(STATIC_HASH_PATTERN, 'Expected the output of the admin:login-code script')
       .optional(),
 
+    /** 'none' = no uploads (payment screenshots are optional); 's3' = any S3-compatible bucket. */
+    STORAGE_DRIVER: z.enum(['none', 's3']).default('none'),
+    S3_ENDPOINT: z.string().optional(),
+    S3_REGION: z.string().default('auto'),
+    S3_BUCKET: z.string().optional(),
+    S3_ACCESS_KEY: z.string().optional(),
+    S3_SECRET_KEY: z.string().optional(),
+    S3_FORCE_PATH_STYLE: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
+
     OTP_PROVIDER: z.enum(['mock']).default('mock'),
     PAYMENT_PROVIDER: z.enum(['manual']).default('manual'),
 
     SWAGGER_ENABLED: bool,
   })
   .superRefine((env, ctx) => {
+    if (env.STORAGE_DRIVER === 's3') {
+      for (const key of ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when STORAGE_DRIVER=s3`,
+          });
+        }
+      }
+    }
     if (env.NODE_ENV !== 'production') return;
     if (env.DEV_OTP) {
       ctx.addIssue({

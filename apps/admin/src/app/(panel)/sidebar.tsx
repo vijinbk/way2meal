@@ -7,6 +7,7 @@ import { authPost } from '@/lib/api';
 
 const NAV = [
   { href: '/', label: 'Overview' },
+  { href: '/payments', label: 'Payments' },
   { href: '/menu', label: 'Weekly menu' },
   { href: '/overrides', label: 'Date specials' },
   { href: '/menu-items', label: 'Menu items' },

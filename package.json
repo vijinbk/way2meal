@@ -13,7 +13,7 @@
     "test:unit": "turbo run test:unit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:up": "docker compose up -d postgres minio",
+    "db:up": "docker compose up -d postgres s3",
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @way2meal/api prisma:migrate",
     "db:seed": "pnpm --filter @way2meal/api prisma:seed",

@@ -27,6 +27,7 @@ export default function HolidaysPage() {
   });
   const [form, setForm] = useState({ date: addDays(today, 1), slot: '', reason: '' });
   const [formError, setFormError] = useState<unknown>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: ['/admin/holidays'] });
@@ -34,9 +35,15 @@ export default function HolidaysPage() {
   };
   const create = useMutation({
     mutationFn: (body: unknown) => api('/admin/holidays', { method: 'POST', body }),
-    onSuccess: () => {
+    onSuccess: (h: unknown) => {
       invalidate();
       setForm((f) => ({ ...f, reason: '' }));
+      const moved = (h as { mealsMoved?: number }).mealsMoved ?? 0;
+      setNotice(
+        moved > 0
+          ? `${moved} subscriber meal${moved === 1 ? '' : 's'} moved to the end of their plans.`
+          : null,
+      );
     },
   });
   const remove = useMutation({
@@ -101,9 +108,12 @@ export default function HolidaysPage() {
             </Field>
           </div>
           <p className="text-xs text-zinc-500">
-            From M3, subscribers&apos; meals on a new holiday will move to the end of their plans
-            automatically.
+            Subscribers&apos; meals on a new holiday move to the end of their plans automatically.
+            Removing a holiday later does not move them back.
           </p>
+          {notice && (
+            <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>
+          )}
           <ErrorText error={formError ?? create.error} />
           <div>
             <Button type="submit" disabled={create.isPending}>
