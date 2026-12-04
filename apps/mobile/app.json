@@ -2,6 +2,7 @@
   "expo": {
     "name": "Way2meal",
     "slug": "way2meal",
+    "owner": "vijinbk",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -48,6 +49,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7c6b018b-3b5f-4c84-a02a-0886e1ab9eb1"
+      }
     }
   }
 }
