@@ -12,11 +12,11 @@
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://api.example.invalid/v1" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://way2meal.onrender.com/v1" }
     },
     "production": {
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_API_URL": "https://api.example.invalid/v1" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://way2meal.onrender.com/v1" }
     }
   }
 }
