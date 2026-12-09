@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -45,8 +46,8 @@ export function Sidebar() {
   return (
     <aside className="border-b border-zinc-200 bg-white md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:border-b-0 md:border-r">
       <div className="flex items-center justify-between px-4 py-3 md:py-5">
-        <Link href="/" className="text-lg font-semibold text-emerald-800">
-          Way2meal
+        <Link href="/" aria-label="Way2meal home">
+          <Image src="/logo.png" alt="Way2meal" width={128} height={52} priority />
         </Link>
         <button
           className="rounded-md px-2 py-1 text-sm md:hidden"

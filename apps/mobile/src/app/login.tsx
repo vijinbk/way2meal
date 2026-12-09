@@ -1,5 +1,6 @@
 import { type AuthTokens, otpCodeSchema, phoneSchema } from '@way2meal/shared';
 import { useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { Button, ErrorText, Field, Muted, Screen, Title } from '@/components/ui';
@@ -55,6 +56,12 @@ export default function LoginScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ gap: space.lg, paddingTop: space.xl * 2 }}
       >
+        <Image
+          source={require('../../assets/images/logo.png')}
+          style={{ width: 220, aspectRatio: 1164 / 472, alignSelf: 'center' }}
+          contentFit="contain"
+          accessibilityLabel="Way2meal"
+        />
         <View style={{ gap: space.xs }}>
           <Title>{t('login.title')}</Title>
           <Muted>{t('login.subtitle')}</Muted>
