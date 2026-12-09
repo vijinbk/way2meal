@@ -1,21 +1,13 @@
 {
   "fill": {
-    "automatic-gradient": "extended-srgb:0.00000,0.47843,1.00000,1.00000"
+    "solid": "extended-srgb:1.00000,0.95686,0.83922,1.00000"
   },
   "groups": [
     {
       "layers": [
         {
-          "image-name": "expo-symbol 2.svg",
-          "name": "expo-symbol 2",
-          "position": {
-            "scale": 1,
-            "translation-in-points": [1.1008400065293245e-5, -16.046875]
-          }
-        },
-        {
-          "image-name": "grid.png",
-          "name": "grid"
+          "image-name": "way2meal-mark.png",
+          "name": "way2meal-mark"
         }
       ],
       "shadow": {
@@ -23,7 +15,7 @@
         "opacity": 0.5
       },
       "translucency": {
-        "enabled": true,
+        "enabled": false,
         "value": 0.5
       }
     }

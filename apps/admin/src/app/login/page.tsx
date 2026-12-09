@@ -1,6 +1,7 @@
 'use client';
 
 import { otpCodeSchema, phoneSchema } from '@way2meal/shared';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button, Card, ErrorText, Field, Input } from '@/components/ui';
@@ -43,7 +44,8 @@ export default function LoginPage() {
     });
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
+      <Image src="/logo.png" alt="Way2meal" width={200} height={81} priority />
       <Card className="w-full max-w-sm" title="Way2meal admin">
         <form
           className="flex flex-col gap-4"
