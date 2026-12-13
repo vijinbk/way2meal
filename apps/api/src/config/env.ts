@@ -22,6 +22,12 @@ const envSchema = z
     OTP_RATE_LIMIT_COUNT: z.coerce.number().int().positive().default(3),
     OTP_RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().positive().default(600),
     AUTH_IP_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(30),
+    /**
+     * Shared with the website (apps/web). Its server calls /auth for every
+     * customer, so when a request carries this secret the per-IP limit counts
+     * the customer's IP from x-w2m-client-ip instead of the website's.
+     */
+    GATEWAY_SECRET: z.string().min(32, 'GATEWAY_SECRET must be 32+ random chars').optional(),
     DEV_OTP: z
       .string()
       .regex(/^\d{6}$/)

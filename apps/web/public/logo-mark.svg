@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 120">
+  <defs>
+    <path id="mound" d="M20 56 C19 46 24 38 33 35 C36 26 46 20 56 20 C64 19 71 22 75 27 C80 27 85 31 88 34 C99 34 108 40 111 49 C112 52 112 55 111 57 Z"/>
+    <path id="bowl" d="M10 61 L119 64 C123 66 122 72 120 76 C115 92 101 104 84 108 C68 112 48 111 33 104 C18 97 9 84 8 70 C8 65 8 62 10 61 Z"/>
+    <path id="leafA" d="M88.5 31 C82 25 79 15 81 5 C88 11 92 21 90.5 31 Z"/>
+    <path id="leafB" d="M94 32 C95 22 101 14 110 11 C111 21 104 30 94 32 Z"/>
+    <clipPath id="bowlClip"><use href="#bowl"/></clipPath>
+  </defs>
+  <g fill="#33270F" stroke="#33270F" stroke-width="9" stroke-linejoin="round">
+    <use href="#mound"/><use href="#bowl"/><use href="#leafA" stroke-width="7" stroke-linejoin="miter" stroke-miterlimit="8"/><use href="#leafB" stroke-width="7" stroke-linejoin="miter" stroke-miterlimit="8"/>
+  </g>
+  <g fill="#FDBA17">
+    <use href="#mound"/><use href="#bowl"/><use href="#leafA"/><use href="#leafB"/>
+  </g>
+  <g clip-path="url(#bowlClip)">
+    <path d="M30 60 L104 99 L130 99 L130 55 Z" fill="#EDAD1F"/>
+  </g>
+    <g fill="none" stroke="#33270F" stroke-linecap="round">
+    <path d="M29 61 L102 98" stroke-width="5"/>
+    <path d="M25 89 C33 100 44 106 55 108" stroke-width="2.4"/>
+  </g>
+  <g fill="#33270F">
+    <circle cx="49" cy="41" r="4.3"/><circle cx="39" cy="46" r="2.6"/><circle cx="56.5" cy="48.5" r="1.7"/>
+  </g>
+</svg>

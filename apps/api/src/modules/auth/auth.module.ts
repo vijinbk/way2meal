@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AppConfig } from '../../config/env';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { gatewayTracker } from './gateway-tracker';
 import { MockOtpProvider } from './otp/mock-otp.provider';
 import { OtpOutbox } from './otp/otp-outbox';
 import { OTP_PROVIDER } from './otp/otp-provider';
@@ -14,9 +15,10 @@ import { TokenService } from './token.service';
     JwtModule.register({}),
     ThrottlerModule.forRootAsync({
       inject: [AppConfig],
-      useFactory: (config: AppConfig) => [
-        { ttl: 60_000, limit: config.env.AUTH_IP_RATE_LIMIT_PER_MINUTE },
-      ],
+      useFactory: (config: AppConfig) => ({
+        throttlers: [{ ttl: 60_000, limit: config.env.AUTH_IP_RATE_LIMIT_PER_MINUTE }],
+        getTracker: gatewayTracker(config.env.GATEWAY_SECRET),
+      }),
     }),
   ],
   controllers: [AuthController],

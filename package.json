@@ -19,7 +19,8 @@
     "db:seed": "pnpm --filter @way2meal/api prisma:seed",
     "dev:api": "pnpm --filter @way2meal/api dev",
     "dev:admin": "pnpm --filter @way2meal/admin dev",
-    "dev:mobile": "pnpm --filter @way2meal/mobile start"
+    "dev:mobile": "pnpm --filter @way2meal/mobile start",
+    "dev:web": "pnpm --filter @way2meal/web dev"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
