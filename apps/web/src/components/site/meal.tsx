@@ -48,26 +48,3 @@ export function MealItems({
     </ul>
   );
 }
-
-/** A sticker-style card for one meal (used for "today" on the home page). */
-export function MealSticker({ meal, label }: { meal: ResolvedMenu; label: string }) {
-  return (
-    <article className="flex flex-col gap-3 rounded-3xl border-2 border-ink bg-paper p-5 shadow-sticker">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xl font-bold">{label}</h3>
-        {meal.source === 'OVERRIDE' && <Badge tone="amber">{meal.note ?? 'Special'}</Badge>}
-      </div>
-      {meal.imageUrl && (
-        // Menu photos are uploaded by the kitchen in the admin panel and served from storage.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={meal.imageUrl}
-          alt=""
-          className="aspect-[16/9] w-full rounded-2xl border border-line object-cover"
-        />
-      )}
-      <MealItems meal={meal} />
-      <NutritionPills meal={meal} />
-    </article>
-  );
-}

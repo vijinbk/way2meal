@@ -1,12 +1,24 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/bricolage-grotesque';
-@import '@fontsource-variable/inter';
+@import '@fontsource/barlow/400.css';
+@import '@fontsource/barlow/500.css';
+@import '@fontsource/barlow/600.css';
+@import '@fontsource/barlow/700.css';
+@import '@fontsource/barlow-condensed/700.css';
+@import '@fontsource/barlow-condensed/800.css';
+@import '@fontsource/barlow-condensed/900.css';
 
 /*
- * Brand tokens, taken from the logo: golden yellow on dark brown, on cream.
- * Leaf green marks the nutrition facts (protein, kcal).
+ * Brand tokens from the logo: golden yellow on dark brown.
+ * The public site is dark ("night") with yellow accents; the signed-in
+ * customer pages stay light (cream) for easy reading of forms and lists.
  */
 @theme {
+  --color-night: #121212;
+  --color-night-2: #1b1b1b;
+  --color-night-3: #242424;
+  --color-night-line: rgb(255 255 255 / 0.08);
+  --color-smoke: #a6a29a;
+
   --color-cream: #fff7e3;
   --color-paper: #fffdf7;
   --color-ink: #2b2110;
@@ -21,11 +33,18 @@
   --color-tomato: #b42318;
   --color-tomato-soft: #fde4e1;
 
-  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Barlow', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --shadow-sticker: 4px 4px 0 0 var(--color-ink);
-  --shadow-sticker-sm: 2px 2px 0 0 var(--color-ink);
+  --animate-marquee: marquee 40s linear infinite;
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
 }
 
 :root {
@@ -49,17 +68,24 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
+}
+
+/* Public site: dark page. */
+.site {
+  color-scheme: dark;
+  background: var(--color-night);
+  color: #fff;
 }
 
 /* Visible keyboard focus everywhere, in brand colours. */
 :focus-visible {
-  outline: 3px solid var(--color-sun-deep);
+  outline: 3px solid var(--color-sun);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 
-/* Hide the default disclosure marker on the mobile menu. */
+/* Hide the default disclosure marker on the mobile menu and FAQ. */
 summary::-webkit-details-marker {
   display: none;
 }
