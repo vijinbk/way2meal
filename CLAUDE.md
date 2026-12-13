@@ -50,7 +50,6 @@ apps/web/                     # READ apps/web/AGENTS.md and apps/web/DEPLOY.md. 
   src/app/login/              # OTP sign-in; src/proxy.ts sends /app/* without a session here
   src/app/api/                # same-origin gateway + auth routes; cookies w2m_web_access/refresh (httpOnly)
   src/i18n/                   # copy of the app's strings + web.* keys
-  public/photos/              # PLACEHOLDER photos (hero, kitchen, lunch-1..6, dinner-1..6); see its README
 packages/shared/src/          # enums, schemas/ (incl. admin input schemas), time/, money/
 docs/REQUIREMENTS.md
 docker-compose.yml            # postgres:16 + SeaweedFS (S3-compatible; MinIO no longer ships free images)
@@ -185,7 +184,7 @@ With Colima instead of Docker Desktop, Testcontainers needs:
 - **M3 (subscriptions & skip)**: done. Purchase, manual payments (submit/approve/reject/cash), `DeliveryService`, holiday rescheduling, addresses, S3 uploads, admin payments queue, mobile plans → checkout → pay → My Plan calendar.
 - **M4 (bookings & add-ons)**: done. Trial/daily bookings with capacity, cutoff and trial-once; extras on bookings and plan days with stock; order payments (approve, cash, refund due); mobile booking flow, Orders tab, extras on My Plan days; pay screen keyed by payment id (`GET /payments/:id`).
 - **M5 (kitchen ops)**: done. Dashboard, prep sheet, delivery list + CSV, staff roles in the panel, customer admin actions, refunds, CSV import, notifications, scheduled jobs. APK: `apps/mobile/eas.json` + `apps/mobile/RELEASE.md`; running EAS Build needs the owner's Expo account.
-- **Website**: done. `apps/web` replaces the WordPress site at way2meal.com: marketing pages with live menu and prices, plus every customer feature of the app at `/app`. Old WordPress URLs redirect (next.config.ts). Public pages are dark (night tokens, Barlow Condensed headings, yellow accents); signed-in /app pages keep a light content area with a dark header.
+- **Website**: done. `apps/web` replaces the WordPress site at way2meal.com: marketing pages with live menu and prices, plus every customer feature of the app at `/app`. Old WordPress URLs redirect (next.config.ts).
 - **Phase 2**: `RazorpayPaymentProvider`, a real `OtpProvider` (MSG91/Twilio + DLT template), Play Store, WhatsApp/push notifications.
 - Catalogue rows (plans, add-ons, flavours, menu items) are deactivated, never deleted. Plan `kind`/`slot` can't change after creation.
 - Open kitchen questions (REQUIREMENTS.md) are seeded as placeholders: add-on prices are ₹0 and inactive, DAILY plans are inactive, flavours are "Flavour 1–6", capacity is unlimited, the UPI VPA is empty (payments are refused until it is set).

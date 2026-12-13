@@ -34,26 +34,23 @@ export default async function ContactPage() {
     <>
       <PageHero
         eyebrow="Contact"
-        title="We’re a message"
-        accent="away."
+        title="We’re a message away"
         intro={`Questions about plans, delivery areas or your order? Message us. For changes to today’s meal, use your account before ${cutoff}.`}
       />
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pt-12 sm:px-6">
         <ul className="grid gap-5 md:grid-cols-3">
           {cards.map((c) => (
             <li
               key={c.title}
-              className="flex flex-col gap-3 rounded-lg border border-night-line bg-night-2 p-7"
+              className="flex flex-col gap-3 rounded-3xl border-2 border-ink bg-paper p-6"
             >
-              <h2 className="font-display text-sm font-bold uppercase tracking-[0.2em] text-sun">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-ink-soft">
                 {c.title}
               </h2>
-              <p className="break-words font-display text-2xl font-extrabold uppercase">
-                {c.value}
-              </p>
+              <p className="break-words font-display text-xl font-bold">{c.value}</p>
               <ButtonLink
                 href={c.href}
-                variant={c.title === 'WhatsApp' ? 'primary' : 'outline'}
+                variant={c.title === 'WhatsApp' ? 'primary' : 'secondary'}
                 className="mt-auto w-fit"
               >
                 {c.cta}
@@ -61,10 +58,10 @@ export default async function ContactPage() {
             </li>
           ))}
         </ul>
-        <address className="flex flex-col gap-4 rounded-lg bg-sun p-7 text-night not-italic sm:flex-row sm:items-center sm:justify-between">
+        <address className="flex flex-col gap-3 rounded-3xl border-2 border-ink bg-sun p-6 not-italic sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-sm font-bold uppercase tracking-[0.2em]">Kitchen</h2>
-            <p className="font-display text-3xl font-black uppercase">
+            <h2 className="text-sm font-bold uppercase tracking-wider">Kitchen</h2>
+            <p className="font-display text-2xl font-bold">
               {SITE.address.locality}, {SITE.address.city}, Kerala {SITE.address.postalCode}
             </p>
             <p>Delivering lunch and dinner, Monday to Saturday.</p>

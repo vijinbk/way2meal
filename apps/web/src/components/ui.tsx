@@ -10,17 +10,16 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
 }
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'dark' | 'outline';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'dark';
 
 const buttonBase =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 py-2.5 font-display text-[15px] font-extrabold uppercase tracking-wider transition disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50';
 const buttonVariants: Record<Variant, string> = {
-  primary: 'bg-sun text-night hover:bg-[#ffc93d] active:bg-sun-deep',
-  dark: 'bg-night text-white hover:bg-night-3',
+  primary:
+    'border-2 border-ink bg-sun text-ink shadow-sticker-sm hover:-translate-y-px hover:shadow-sticker active:translate-y-0 active:shadow-none',
+  dark: 'border-2 border-ink bg-ink text-cream hover:bg-ink-soft',
   secondary: 'border-2 border-ink/80 bg-paper text-ink hover:bg-sun-soft',
-  /** For dark backgrounds. */
-  outline: 'border border-white/25 text-white hover:border-sun hover:text-sun',
-  ghost: 'normal-case tracking-normal text-current underline-offset-4 hover:underline',
+  ghost: 'text-ink underline-offset-4 hover:underline',
 };
 
 export function buttonClass(variant: Variant = 'primary', extra?: string): string {

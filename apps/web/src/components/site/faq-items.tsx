@@ -46,7 +46,7 @@ export function faqItems(config: PublicConfig | null, plans: PlanOption[] | null
         <>
           We cook in {SITE.address.locality}, {SITE.address.city}, and deliver across nearby areas
           of Calicut for lunch and dinner, Monday to Saturday. Not sure about your area?{' '}
-          <Link href="/contact" className="font-semibold underline">
+          <Link href="/contact" className="font-semibold text-ink underline">
             Ask us on WhatsApp
           </Link>
           .

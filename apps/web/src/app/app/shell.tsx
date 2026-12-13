@@ -92,7 +92,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 border-b border-night-line bg-night">
+      <header className="sticky top-0 z-30 border-b border-line bg-cream/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
           <Link href="/" aria-label={t('web.backToSite')} className="shrink-0">
             <Image
@@ -112,8 +112,10 @@ export function PortalShell({ children }: { children: ReactNode }) {
                   href={tab.href}
                   aria-current={tab.match(pathname) ? 'page' : undefined}
                   className={cx(
-                    'rounded-md px-3.5 py-2 font-display text-[15px] font-bold uppercase tracking-[0.1em] transition',
-                    tab.match(pathname) ? 'bg-sun text-night' : 'text-white/70 hover:text-sun',
+                    'rounded-full px-3.5 py-2 text-[15px] font-medium transition',
+                    tab.match(pathname)
+                      ? 'bg-ink text-cream'
+                      : 'text-ink-soft hover:bg-sun-soft hover:text-ink',
                   )}
                 >
                   {t(tab.label)}
@@ -125,11 +127,11 @@ export function PortalShell({ children }: { children: ReactNode }) {
             <Link
               href="/app/notifications"
               aria-label={unread ? t('inbox.openUnread', { count: unread }) : t('inbox.open')}
-              className="relative grid size-11 place-items-center rounded-md border border-white/20 text-white hover:border-sun hover:text-sun"
+              className="relative grid size-11 place-items-center rounded-full border-2 border-ink bg-paper hover:bg-sun-soft"
             >
               <Icon d={icon.bell} className="size-5" />
               {unread > 0 && (
-                <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-sun px-1 text-[11px] font-bold text-night">
+                <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full border-2 border-ink bg-sun px-1 text-[11px] font-bold">
                   {unread > 9 ? '9+' : unread}
                 </span>
               )}
@@ -145,7 +147,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       {!onWelcome && (
         <nav
           aria-label="Account"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-night-line bg-night pb-[env(safe-area-inset-bottom)] md:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-paper pb-[env(safe-area-inset-bottom)] md:hidden"
         >
           <ul className="grid grid-cols-5">
             {TABS.map((tab) => {
@@ -160,12 +162,12 @@ export function PortalShell({ children }: { children: ReactNode }) {
                     <span
                       className={cx(
                         'grid h-8 w-14 place-items-center rounded-full transition',
-                        active ? 'bg-sun text-night' : 'text-white/60',
+                        active ? 'bg-sun text-ink' : 'text-ink-soft',
                       )}
                     >
                       <Icon d={icon[tab.icon]} />
                     </span>
-                    <span className={active ? 'text-sun' : 'text-white/60'}>{t(tab.label)}</span>
+                    <span className={active ? 'text-ink' : 'text-ink-soft'}>{t(tab.label)}</span>
                   </Link>
                 </li>
               );
