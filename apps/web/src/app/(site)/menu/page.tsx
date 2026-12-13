@@ -1,9 +1,8 @@
-import type { ResolvedMenu } from '@way2meal/shared';
 import type { Metadata } from 'next';
-import { MenuShowcase } from '@/components/site/menu-showcase';
 import { PageHero } from '@/components/site/sections';
+import { WeekMenuGrid } from '@/components/site/week-menu';
 import { ButtonLink } from '@/components/ui';
-import { WEEKDAYS, dayLabel, nutrition } from '@/lib/format';
+import { dayLabel } from '@/lib/format';
 import { getWeekMenu } from '@/lib/server/public-data';
 
 export const metadata: Metadata = {
@@ -13,100 +12,35 @@ export const metadata: Metadata = {
   alternates: { canonical: '/menu' },
 };
 
-/** Every item with its description, day by day: the text version of the photo cards. */
-function DayByDay({ days }: { days: ResolvedMenu[] }) {
-  const dates = [...new Set(days.map((d) => d.date))].filter((date) =>
-    days.some((d) => d.date === date && d.isServiceDay),
-  );
-  return (
-    <div className="overflow-hidden rounded-lg border border-night-line">
-      {dates.map((date, i) => (
-        <div
-          key={date}
-          className={`grid gap-6 bg-night-2 p-6 md:grid-cols-[10rem_1fr_1fr] ${i > 0 ? 'border-t border-night-line' : ''}`}
-        >
-          <div>
-            <p className="font-display text-2xl font-black uppercase">
-              {WEEKDAYS[(days.find((d) => d.date === date)?.weekday ?? 1) - 1]}
-            </p>
-            <p className="text-sm text-smoke">{dayLabel(date)}</p>
-          </div>
-          {(['LUNCH', 'DINNER'] as const).map((slot) => {
-            const meal = days.find((d) => d.date === date && d.slot === slot);
-            const n = meal ? nutrition(meal) : null;
-            return (
-              <div key={slot} className="flex flex-col gap-2">
-                <span className="font-display text-xs font-bold uppercase tracking-[0.2em] text-sun">
-                  {slot === 'LUNCH' ? 'Lunch' : 'Dinner'}
-                  {meal?.source === 'OVERRIDE' && ` · ${meal.note ?? 'Special'}`}
-                </span>
-                {meal && meal.items.length > 0 ? (
-                  <ul className="flex flex-col gap-1">
-                    {meal.items.map((item) => (
-                      <li key={item.id}>
-                        <span className="font-semibold">{item.name}</span>
-                        {item.description && (
-                          <span className="block text-sm text-smoke">{item.description}</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-smoke">—</p>
-                )}
-                {n && (n.protein || n.kcal) && (
-                  <p className="text-sm text-white/60">
-                    {[n.protein && `${n.protein} protein`, n.kcal].filter(Boolean).join(' · ')}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export default async function MenuPage() {
   const week = await getWeekMenu();
   return (
     <>
       <PageHero
-        eyebrow={week ? `Week of ${dayLabel(week.monday)}` : 'Menu'}
-        title="This week’s"
-        accent="menu."
-        intro="Every meal is built around chicken breast, with 35 g+ protein and 350–450 kcal. Same day, same dish, every week."
+        eyebrow="Menu"
+        title="This week’s lunch and dinner"
+        intro={
+          week
+            ? `Week of ${dayLabel(week.monday)}. Every meal is built around chicken breast, with 35 g+ protein and 350–450 kcal.`
+            : 'Every meal is built around chicken breast, with 35 g+ protein and 350–450 kcal.'
+        }
       />
-      <div className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-16 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pt-12 sm:px-6">
         {week ? (
-          <>
-            <MenuShowcase days={week.days} today={week.today} />
-            <section className="flex flex-col gap-6">
-              <h2 className="font-display text-4xl font-black uppercase">
-                What’s in <span className="text-sun">each meal</span>
-              </h2>
-              <DayByDay days={week.days} />
-            </section>
-          </>
+          <WeekMenuGrid week={week} withDescriptions />
         ) : (
-          <p className="text-smoke">
+          <p className="rounded-2xl border border-line bg-paper p-5 text-ink-soft">
             This week’s menu isn’t available right now. Please check back shortly.
           </p>
         )}
-        <div className="flex flex-col gap-5 rounded-lg bg-sun p-7 text-night sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-xl font-display text-2xl font-black uppercase leading-tight">
-            Subscribers get this menu delivered automatically.
+        <div className="flex flex-col gap-4 rounded-3xl border-2 border-ink bg-paper p-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-xl text-ink-soft">
+            Subscribers get this menu delivered automatically. Not ready to subscribe? Book a single
+            meal for any open day.
           </p>
           <div className="flex flex-wrap gap-3">
-            <ButtonLink href="/plans" variant="dark">
-              See plans
-            </ButtonLink>
-            <ButtonLink
-              href="/app/book"
-              prefetch={false}
-              className="border-2 border-night bg-transparent hover:bg-night/10"
-            >
+            <ButtonLink href="/plans">See plans</ButtonLink>
+            <ButtonLink href="/app/book" variant="secondary" prefetch={false}>
               Book one meal
             </ButtonLink>
           </div>

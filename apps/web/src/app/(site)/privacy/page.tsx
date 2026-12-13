@@ -34,7 +34,7 @@ export default function PrivacyPage() {
       <h2>Your choices</h2>
       <p>
         To see, correct or delete your information, contact us at{' '}
-        <a href={`mailto:${SITE.email}`} className="font-semibold underline">
+        <a href={`mailto:${SITE.email}`} className="font-semibold text-ink underline">
           {SITE.email}
         </a>{' '}
         or {SITE.phone}.
