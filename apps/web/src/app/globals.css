@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/inter';
+
+/*
+ * Brand tokens, taken from the logo: golden yellow on dark brown, on cream.
+ * Leaf green marks the nutrition facts (protein, kcal).
+ */
+@theme {
+  --color-cream: #fff7e3;
+  --color-paper: #fffdf7;
+  --color-ink: #2b2110;
+  --color-ink-soft: #5c4e33;
+  --color-ink-faint: #8c7d5f;
+  --color-line: #eadfc4;
+  --color-sun: #fdba17;
+  --color-sun-deep: #e5a50a;
+  --color-sun-soft: #ffeab0;
+  --color-leaf: #2f6b3a;
+  --color-leaf-soft: #e3efdc;
+  --color-tomato: #b42318;
+  --color-tomato-soft: #fde4e1;
+
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --shadow-sticker: 4px 4px 0 0 var(--color-ink);
+  --shadow-sticker-sm: 2px 2px 0 0 var(--color-ink);
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  background: var(--color-cream);
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Visible keyboard focus everywhere, in brand colours. */
+:focus-visible {
+  outline: 3px solid var(--color-sun-deep);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Hide the default disclosure marker on the mobile menu. */
+summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,6 +1,6 @@
 # Way2meal — Phase 1
 
-Diet-food delivery for a single cloud kitchen: an Android customer app, a web admin panel, and one API. **The source of truth is `docs/REQUIREMENTS.md`.** Read it before changing behaviour. Build one milestone at a time (M1 → M5). At the start of a milestone, write a short plan; at the end, run lint, type-check and tests and report the results.
+Diet-food delivery for a single cloud kitchen: an Android customer app, a public website with the same customer features (for iPhone and non-app users), a web admin panel, and one API. **The source of truth is `docs/REQUIREMENTS.md`.** Read it before changing behaviour. Build one milestone at a time (M1 → M5). At the start of a milestone, write a short plan; at the end, run lint, type-check and tests and report the results.
 
 ## Stack
 
@@ -8,6 +8,7 @@ Diet-food delivery for a single cloud kitchen: an Android customer app, a web ad
 | --- | --- |
 | API (`apps/api`) | Node 22+/24 LTS, NestJS 11, Prisma 6, PostgreSQL 16, Zod 4 (`nestjs-zod` DTOs + OpenAPI at `/docs`) |
 | Customer app (`apps/mobile`) | Expo SDK 58, React Native 0.88, Expo Router (native tabs, `Stack.Protected`), TanStack Query, Zustand, expo-secure-store |
+| Website (`apps/web`) | Next.js 16 (Cache Components), Tailwind 4, TanStack Query; same stack and session pattern as admin |
 | Admin panel (`apps/admin`) | Next.js 16 App Router (Cache Components on), Tailwind 4, TanStack Query; shadcn-style components hand-written in `components/ui` |
 | Shared (`packages/shared`) | Enums, Zod schemas, IST date/cutoff/service-calendar helpers, paise helpers |
 | Tooling | pnpm workspaces, Turborepo, ESLint 9 (flat), Prettier, Jest + Supertest, Testcontainers |
@@ -42,6 +43,13 @@ apps/mobile/                  # READ apps/mobile/AGENTS.md: check Expo SDK 58 do
   src/app/                    # routes: login, onboarding, (tabs)/{index,menu,plan,orders,profile}
   src/lib/                    # api (deduped refresh), auth-store (SecureStore), queries
   src/i18n/                   # t('key') + en.ts; add ml.ts with the same keys for Malayalam
+apps/web/                     # READ apps/web/AGENTS.md and apps/web/DEPLOY.md. Hosted at way2meal.com
+  src/app/(site)/             # public pages: home, menu, plans, about, contact, privacy, terms (server, cached)
+  src/lib/server/public-data.ts # 'use cache' fetches of /menu /plans /addons /config; null on failure, never throws
+  src/app/app/                # customer pages at /app/* (client): app parity: today, menu, plan, checkout, pay, book, orders…
+  src/app/login/              # OTP sign-in; src/proxy.ts sends /app/* without a session here
+  src/app/api/                # same-origin gateway + auth routes; cookies w2m_web_access/refresh (httpOnly)
+  src/i18n/                   # copy of the app's strings + web.* keys
 packages/shared/src/          # enums, schemas/ (incl. admin input schemas), time/, money/
 docs/REQUIREMENTS.md
 docker-compose.yml            # postgres:16 + SeaweedFS (S3-compatible; MinIO no longer ships free images)
@@ -65,6 +73,7 @@ pnpm db:migrate            # prisma migrate dev
 pnpm db:seed               # idempotent; never overwrites admin edits
 pnpm dev:api               # http://localhost:3000/v1, docs at /docs
 pnpm dev:admin             # http://localhost:3001 (cp apps/admin/.env.example apps/admin/.env.local)
+pnpm dev:web               # http://localhost:3002 (cp apps/web/.env.example apps/web/.env.local)
 pnpm dev:mobile            # Expo dev server (cp apps/mobile/.env.example apps/mobile/.env; set your LAN IP)
 
 pnpm lint | pnpm typecheck | pnpm test        # all workspaces via turbo
@@ -90,6 +99,8 @@ With Colima instead of Docker Desktop, Testcontainers needs:
 - **Auth**: every route needs a JWT unless it is `@Public()`. `/v1/admin/*` routes need `@Roles(...)`; `RolesGuard` fails closed if one is missing. OTP codes are stored only as HMACs. Refresh tokens are opaque, hashed, rotated, and reuse revokes all of the user's sessions.
 - **Audit**: every admin change to menus, prices, credits or payments calls `AuditService.record` inside the same transaction.
 - **Paid services**: ask the user before adding any paid third-party service.
+- **Website parity**: a customer feature added to `apps/mobile` gets the same page or control in `apps/web/src/app/app`, and new strings go in both `en.ts` files.
+- **Gateway rate limit**: the website calls `/auth` for every customer from one server, so it sends `x-w2m-gateway-key` (= `GATEWAY_SECRET`) and `x-w2m-client-ip`; the API's throttler counts that IP only when the secret matches (`gateway-tracker.ts`).
 
 ## Business rules (summary of REQUIREMENTS.md → "Business rules")
 
@@ -173,6 +184,7 @@ With Colima instead of Docker Desktop, Testcontainers needs:
 - **M3 (subscriptions & skip)**: done. Purchase, manual payments (submit/approve/reject/cash), `DeliveryService`, holiday rescheduling, addresses, S3 uploads, admin payments queue, mobile plans → checkout → pay → My Plan calendar.
 - **M4 (bookings & add-ons)**: done. Trial/daily bookings with capacity, cutoff and trial-once; extras on bookings and plan days with stock; order payments (approve, cash, refund due); mobile booking flow, Orders tab, extras on My Plan days; pay screen keyed by payment id (`GET /payments/:id`).
 - **M5 (kitchen ops)**: done. Dashboard, prep sheet, delivery list + CSV, staff roles in the panel, customer admin actions, refunds, CSV import, notifications, scheduled jobs. APK: `apps/mobile/eas.json` + `apps/mobile/RELEASE.md`; running EAS Build needs the owner's Expo account.
+- **Website**: done. `apps/web` replaces the WordPress site at way2meal.com: marketing pages with live menu and prices, plus every customer feature of the app at `/app`. Old WordPress URLs redirect (next.config.ts).
 - **Phase 2**: `RazorpayPaymentProvider`, a real `OtpProvider` (MSG91/Twilio + DLT template), Play Store, WhatsApp/push notifications.
 - Catalogue rows (plans, add-ons, flavours, menu items) are deactivated, never deleted. Plan `kind`/`slot` can't change after creation.
 - Open kitchen questions (REQUIREMENTS.md) are seeded as placeholders: add-on prices are ₹0 and inactive, DAILY plans are inactive, flavours are "Flavour 1–6", capacity is unlimited, the UPI VPA is empty (payments are refused until it is set).
