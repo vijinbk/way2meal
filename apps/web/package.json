@@ -12,8 +12,8 @@
     "test:unit": "echo 'web: logic is tested in @way2meal/shared and the API'"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.2.0",
-    "@fontsource-variable/inter": "^5.2.0",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@tanstack/react-query": "^5.106.1",
     "@way2meal/shared": "workspace:*",
     "next": "16.4.5",

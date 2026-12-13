@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { PageHero, Section } from '@/components/site/sections';
+import { NumberCard, PageHero, Section } from '@/components/site/sections';
 import { ButtonLink } from '@/components/ui';
 
 export const metadata: Metadata = {
@@ -10,25 +10,33 @@ export const metadata: Metadata = {
   alternates: { canonical: '/about' },
 };
 
-const REASONS = [
+const REASONS: [string, string, string][] = [
   [
-    'Built around protein',
+    'Built around',
+    'protein',
     'Every meal has 35 g+ protein, so your diet supports your goals instead of fighting them.',
   ],
   [
-    'Portion control made simple',
+    'Portion',
+    'controlled',
     'Each meal is portioned at 350–450 kcal, so you eat the right amount every time.',
   ],
-  ['Fresh and hygienic', 'Cooked fresh every day with quality ingredients, packed with care.'],
+  ['Fresh &', 'hygienic', 'Cooked fresh every day with quality ingredients, packed with care.'],
   [
-    'Food you look forward to',
+    'Food you',
+    'look forward to',
     'Biriyani, mandi, noodles, pasta: favourite dishes, made to fit a healthy plan.',
   ],
   [
-    'Results-oriented',
-    'Consistent meals, day after day, are what make a change in your body and energy.',
+    'Results',
+    'oriented',
+    'Consistent meals, day after day, are what change your body and your energy.',
   ],
-  ['Flexible', 'Skip a day when life gets in the way. The meal moves to the end of your plan.'],
+  [
+    'Flexible',
+    'by design',
+    'Skip a day when life gets in the way. The meal moves to the end of your plan.',
+  ],
 ];
 
 export default function AboutPage() {
@@ -36,11 +44,12 @@ export default function AboutPage() {
     <>
       <PageHero
         eyebrow="About us"
-        title="Healthy living shouldn’t mean compromise"
+        title="Healthy living."
+        accent="No compromise."
         intro="Way2meal helps people change their bodies and their habits with meals that are high in protein, sensibly portioned and genuinely good to eat."
       />
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-14 sm:px-6 md:grid-cols-[1.3fr_1fr]">
-        <div className="flex flex-col gap-4 text-lg text-ink-soft">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.2fr_1fr]">
+        <div className="flex flex-col gap-5 text-lg text-smoke">
           <p>
             Whether you want to lose weight, gain weight, stay fit or go through a full
             transformation, what you eat every day matters most. But cooking balanced, high-protein
@@ -50,28 +59,34 @@ export default function AboutPage() {
             So we do the cooking. From our cloud kitchen in Perumanna, Calicut, we prepare a fixed
             menu for each weekday, lunch and dinner, and deliver it to homes and offices nearby.
           </p>
-          <p className="font-display text-2xl font-bold text-ink">Eat smart. Live healthy.</p>
+          <blockquote className="border-l-4 border-sun pl-5 font-display text-3xl font-black uppercase italic text-white">
+            Eat smart. Live healthy.
+          </blockquote>
         </div>
-        <div className="rounded-[2rem] border-2 border-ink bg-sun p-10 shadow-sticker">
-          <Image src="/logo-mark.svg" alt="" width={132} height={120} className="mx-auto w-48" />
+        <div className="relative mb-3 mr-3">
+          <div className="absolute -bottom-3 -right-3 h-full w-full rounded-lg border-2 border-sun" />
+          <Image
+            src="/photos/kitchen.jpg"
+            alt="Inside the Way2meal kitchen"
+            width={1200}
+            height={1500}
+            sizes="(min-width: 1024px) 40vw, 100vw"
+            className="relative aspect-[4/5] w-full rounded-lg object-cover"
+          />
         </div>
       </div>
 
-      <Section eyebrow="Why choose us" title="What makes Way2meal different">
+      <Section tone="night-2" eyebrow="Why choose us" title="What makes us" accent="different.">
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {REASONS.map(([title, body]) => (
-            <li
-              key={title}
-              className="flex flex-col gap-2 rounded-3xl border-2 border-ink bg-paper p-6"
-            >
-              <h3 className="text-xl font-bold">{title}</h3>
-              <p className="text-ink-soft">{body}</p>
-            </li>
+          {REASONS.map(([title, accent, body], i) => (
+            <NumberCard key={title} n={i + 1} title={title} accent={accent}>
+              {body}
+            </NumberCard>
           ))}
         </ul>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-10 flex flex-wrap gap-3">
           <ButtonLink href="/menu">See this week’s menu</ButtonLink>
-          <ButtonLink href="/plans" variant="secondary">
+          <ButtonLink href="/plans" variant="outline">
             Plans & prices
           </ButtonLink>
         </div>
